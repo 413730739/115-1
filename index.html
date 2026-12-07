@@ -157,9 +157,9 @@
             <p class="text-xs text-slate-500 mt-0.5">調查時間：<span id="autoDateTime" class="font-bold text-emerald-700"></span>（系統自動填入）</p>
           </div>
           <div class="flex gap-2">
-            <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener" 
+            <a href="https://www.inaturalist.org/places/taiwan" target="_blank" rel="noopener" 
                class="bg-lime-600 hover:bg-lime-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1">
-              🌿 前往 iNaturalist 官網辨識
+              🌿 免登入查詢 iNaturalist 台灣物種庫
             </a>
             <button type="button" onclick="switchTab('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl">
               返回首頁
@@ -488,6 +488,46 @@
       },
       {
         name: '黑眶蟾蜍', sciName: 'Duttaphrynus melanostictus', zone: '水岸區', time: '傍晚 16:30 後與夜間',
+        stars: '★★☆☆☆（常見）', status: '台灣本土原生種',
+        feature: '眼眶周圍有黑色骨質稜起，像戴了黑框眼鏡，皮膚表面有許多粗糙疣粒。',
+        role: '夜間捕食蚊蟲與小型無脊椎動物，協助維持水岸生態平衡。',
+        question: '黑眶蟾蜍最常在什麼時段於水岸邊活動與鳴叫？',
+        options: ['A. 正午大太陽底下', 'B. 傍晚與夜間濕潤時段', 'C. 寒流來襲結冰時'],
+        answer: 1,
+        explanation: '答對了！兩棲類皮膚需要保持濕潤，因此多在傍晚 16:30 後或雨後出沒於水岸石縫與草叢間。'
+      },
+      {
+        name: '善變蜻蜓', sciName: 'Neurothemis ramburii', zone: '水岸區', time: '白天晴朗時',
+        stars: '★★★☆☆（中度常見）', status: '台灣本土原生種',
+        feature: '雄蟲全身呈鮮豔紅褐色，翅膀大部分為深紅褐色，常停棲在宮燈或水岸植物上。',
+        role: '水蠆時期於水中捕食孑孓，成蟲於空中捕食小型飛蟲，是水質與環境指標生物。',
+        question: '蜻蜓的幼蟲（水蠆）生活在哪一個分區？',
+        options: ['A. 樹冠層鳥巢裡', 'B. 水中區水底與水草間', 'C. 乾燥的柏油路上'],
+        answer: 1,
+        explanation: '答對了！蜻蜓的幼蟲「水蠆」完全生活在水中區，羽化後才成為在空中飛翔的蜻蜓！'
+      },
+      {
+        name: '五色鳥', sciName: 'Psilopogon nuchalis', zone: '樹下空中區', time: '清晨 07:30-08:00',
+        stars: '★★★★☆（台灣特有種）', status: '台灣特有種',
+        feature: '全身翠綠色，頭部有紅、黃、藍、黑、綠五種色彩，叫聲像敲木魚「郭、郭、郭」。',
+        role: '常在宮燈大道榕樹與樟樹活動並至水池邊飲水覓食，協助傳播植物種子。',
+        question: '五色鳥因為叫聲獨特，在台灣常被稱為什麼？',
+        options: ['A. 森林裡的花和尚', 'B. 水池裡的潛水夫', 'C. 夜間的貓頭鷹'],
+        answer: 0,
+        explanation: '答對了！五色鳥羽毛鮮豔且叫聲宛如僧侶敲木魚，有「森林花和尚」的美稱，是台灣特有種鳥類！'
+      },
+      {
+        name: '睡蓮', sciName: 'Nymphaea tetragona', zone: '水中區', time: '白天開花',
+        stars: '★★☆☆☆（常見水生植物）', status: '水生浮葉植物',
+        feature: '葉片呈圓形浮在水面上，葉片有一道深裂縫，花朵挺出水面綻放。',
+        role: '提供魚類與蝌蚪遮蔭躲藏的微棲地，並能吸收水中多餘養分、淨化水質。',
+        question: '睡蓮的葉片在水中區扮演什麼重要的生態功能？',
+        options: ['A. 讓烏龜當作滑水道', 'B. 提供魚類與蝌蚪遮蔭躲避天敵', 'C. 讓水池完全乾涸'],
+        answer: 1,
+        explanation: '答對了！浮葉植物能為水下的魚類與蝌蚪提供遮陽與躲避天敵的安全空間。'
+      }
+    ];
+
     // ==================== GPS 自動定位當下座標 ====================
     function detectUserLocation() {
       var coordsEl = document.getElementById('coordsInput');
@@ -521,13 +561,11 @@
       var lat = parseFloat(match[1]);
       var lng = parseFloat(match[2]);
 
-      // 依淡江校園水池微棲地座標數值區間自動歸類四個熱點分區
       if (lat >= 25.17490 && lng < 121.45010) return '水草密集區';
       if (lat >= 25.17490 && lng >= 121.45010) return '石砌護岸石塊';
       if (lat < 25.17490 && lng < 121.45010) return '石橋旁淺水區';
       return '宮燈大道樹冠與池畔';
     }
-    ];
 
     // ==================== 初始化 ====================
     window.addEventListener('DOMContentLoaded', function() {
@@ -641,31 +679,38 @@
       showToast('歡迎探險家 ' + currentStudentId + '！已載入個人足跡與收集小卡。');
     }
 
-    // ==================== GPS 自動定位當下位置 ====================
-    function detectUserLocation() {
-      var spotEl = document.getElementById('spotInput');
-      if (!spotEl) return;
+    function updateUserStatusUI() {
+      var totalEl = document.getElementById('homeTotalObsCount');
+      if (totalEl) totalEl.textContent = allRecords.length + ' 次';
 
-      if (!navigator.geolocation) {
-        spotEl.value = '淡江大學校園水池（瀏覽器不支援定位）';
+      var badgeEl = document.getElementById('homeStudentBadge');
+      var tagEl = document.getElementById('dexStudentTag');
+      var progTextEl = document.getElementById('homeProgressText');
+      var progBarEl = document.getElementById('homeProgressBar');
+      var myObsEl = document.getElementById('homeMyObsCount');
+
+      if (!currentStudentId) {
+        if (badgeEl) badgeEl.textContent = '訪客模式';
+        if (tagEl) tagEl.textContent = '尚未登入學號';
+        if (progTextEl) progTextEl.textContent = '0 / 6 種 (0%)';
+        if (progBarEl) progBarEl.style.width = '0%';
+        if (myObsEl) myObsEl.textContent = '0 次';
         return;
       }
 
-      spotEl.value = '正在抓取當下 GPS 位置...';
-      navigator.geolocation.getCurrentPosition(
-        function(pos) {
-          var lat = pos.coords.latitude.toFixed(5);
-          var lng = pos.coords.longitude.toFixed(5);
-          // 判斷是否位於淡江大學校園水池周邊範圍內
-          var isNearTKU = (Math.abs(pos.coords.latitude - 25.1748) < 0.01 && Math.abs(pos.coords.longitude - 121.4501) < 0.01);
-          var placePrefix = isNearTKU ? '淡江大學校園水池' : '目前定位座標';
-          spotEl.value = placePrefix + ' (' + lat + ', ' + lng + ')';
-        },
-        function(err) {
-          spotEl.value = '淡江大學校園水池（未開啟定位權限）';
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
-      );
+      var myRecords = allRecords.filter(function(r) { return String(r.studentId || '').trim() === currentStudentId; });
+      var uniqueSpecies = [];
+      myRecords.forEach(function(r) {
+        var s = String(r.species || '').trim();
+        if (s && uniqueSpecies.indexOf(s) === -1) uniqueSpecies.push(s);
+      });
+      var pct = Math.min(100, Math.round((uniqueSpecies.length / 6) * 100));
+
+      if (badgeEl) badgeEl.textContent = '學號：' + currentStudentId;
+      if (tagEl) tagEl.textContent = '探險家學號：' + currentStudentId + '（已收集 ' + myRecords.length + ' 張小卡）';
+      if (progTextEl) progTextEl.textContent = uniqueSpecies.length + ' / 6 種 (' + pct + '%)';
+      if (progBarEl) progBarEl.style.width = pct + '%';
+      if (myObsEl) myObsEl.textContent = myRecords.length + ' 次';
     }
 
     // ==================== 透過 fetch() 連接 Google Apps Script 後端 ====================
@@ -1112,6 +1157,14 @@
                    '</div>' +
                    '<div class="mt-2 pt-1.5 border-t border-sky-100 text-[11px] font-bold ' + (t.introduced ? 'text-rose-600' : 'text-emerald-700') + '">' +
                    (t.introduced ? '⚠️ 外來引入物種' : '🌿 區域原生/常見物種') +
+                   '</div></div>';
+          }).join('');
+        })
+        .catch(function() {
+          grid.innerHTML = '<div class="col-span-full text-center py-6 text-rose-600 text-xs">無法取得 iNaturalist 分析資料，請檢查網路連線。</div>';
+        });
+    }
+
     // ==================== 生態地圖即時統計（以座標數值蒐集歸屬分區） ====================
     function getRecordMappedSpot(r) {
       var text = r.behavior || '';
