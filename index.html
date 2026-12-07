@@ -159,7 +159,7 @@
           <div class="flex gap-2">
             <button type="button" onclick="identifyUploadedPhotoWithAI()" id="aiPhotoIdBtn"
                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1 shadow-sm">
-              🤖 免登入 AI 拍照辨識物種
+              🤖 AI 拍照辨識物種
             </button>
             <button type="button" onclick="switchTab('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl">
               返回首頁
@@ -177,7 +177,7 @@
                 <img id="photoPreview" class="w-full h-48 object-cover rounded-xl border border-slate-200">
                 <button type="button" onclick="identifyUploadedPhotoWithAI()"
                         class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold py-2 rounded-xl text-xs transition">
-                  ✨ 立即用 AI 辨識這張照片的物種名稱（免登入 iNaturalist）
+                  ✨ 立即用 AI 辨識這張照片的物種名稱
                 </button>
               </div>
             </div>
@@ -447,8 +447,9 @@
   </main>
 
   <script>
-    // ★ 請將下方引號內的網址，替換為你部署 Google Apps Script 後取得的「網頁應用程式網址（結尾為 /exec）」
-    var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/請貼上你的部署網址/exec';
+    // ★ 步驟：請將下方單引號內的文字，完整替換為你部署 Google Apps Script 後複製的「網頁應用程式網址（結尾為 /exec）」
+    // 範例格式：var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxXXXXXXXXXXXXXXXXXXXX/exec';
+    var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwIvxFUny3kEH4lWKWAnMpmHiDKTX_yvrOZfvdFv-H31f7aOdXyISrv0UcGaSKqGSs5/exec';
 
     var currentStudentId = localStorage.getItem('tku_pond_student_id') || '';
     var allRecords = [];
@@ -875,7 +876,7 @@
           });
           aiResponse = await res.json();
         } else {
-          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">請先在程式碼設定 GAS_WEB_APP_URL 網址！</div>';
+          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">尚未設定後端連線網址！請打開 index.html 找到 GAS_WEB_APP_URL，貼上你 Apps Script 部署的 /exec 網址後重新上傳 GitHub。</div>';
           return;
         }
 
