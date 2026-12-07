@@ -1,6 +1,1015 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+<head><!DOCTYPE html>
+<html lang="zh-TW">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>水池小宇宙｜淡江校園生態探索</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top right, #d1fae5 0%, #f8fafc 42%, #ecfdf5 100%);
+      min-height: 100vh;
+    }
+    .glass-header {
+      background: rgba(6, 78, 59, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px -10px rgba(6, 78, 59, 0.10);
+    }
+    .nav-active {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    }
+    .card-rare {
+      border: 2px solid #f59e0b;
+      background: linear-gradient(145deg, #fffbeb 0%, #ffffff 55%, #fef3c7 100%);
+      box-shadow: 0 14px 30px -6px rgba(245, 158, 11, 0.30);
+    }
+    .hover-lift {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .hover-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.16);
+    }
+    .loader {
+      border: 3px solid #e2e8f0;
+      border-top: 3px solid #10b981;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 0.9s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-20 selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- 全域提示訊息條 -->
+  <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-2xl text-white font-bold text-sm tracking-wide transition-all border border-white/20"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="glass-header text-white shadow-lg sticky top-0 z-40 border-b border-emerald-700/40">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer group" onclick="switchTab('home')">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-2xl shadow-md group-hover:scale-105 transition-transform">
+          🐸
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-xl tracking-wide leading-tight">水池小宇宙</h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">TKU ECO</span>
+          </div>
+          <p class="text-[11px] text-emerald-200/90 font-medium">淡江大學校園水池生態探索平台</p>
+        </div>
+      </div>
+
+      <!-- 學號登入控制列 -->
+      <div class="flex items-center gap-2 bg-black/25 p-1.5 rounded-2xl border border-white/15">
+        <input type="text" id="studentIdInput" placeholder="輸入淡江學號"
+               class="w-32 sm:w-40 px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+        <button type="button" id="authBtn" onclick="toggleStudentAuth()"
+                class="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black px-4 py-1.5 rounded-xl text-xs sm:text-sm shadow-sm transition active:scale-95">
+          登入
+        </button>
+      </div>
+    </div>
+
+    <!-- 主導覽列 -->
+    <nav class="glass-nav text-emerald-950 border-b border-emerald-100/80 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto px-4 flex gap-2 py-2.5 text-sm whitespace-nowrap">
+        <button type="button" onclick="switchTab('home')" id="btn-home" class="nav-btn nav-active px-4 py-2 rounded-xl transition flex items-center gap-1.5">🏠 總覽</button>
+        <button type="button" onclick="switchTab('record')" id="btn-record" class="nav-btn px-4 py-2 rounded-xl hover:bg-emerald-50 transition font-bold text-slate-600 flex items-center gap-1.5">📸 紀錄</button>
+        <button type="button" onclick="switchTab('map')" id="btn-map" class="nav-btn px-4 py-2 rounded-xl hover:bg-emerald-50 transition font-bold text-slate-600 flex items-center gap-1.5">🗺️ 熱區</button>
+        <button type="button" onclick="switchTab('collection')" id="btn-collection" class="nav-btn px-4 py-2 rounded-xl hover:bg-emerald-50 transition font-bold text-slate-600 flex items-center gap-1.5">🃏 圖鑑</button>
+        <button type="button" onclick="switchTab('guide')" id="btn-guide" class="nav-btn px-4 py-2 rounded-xl hover:bg-emerald-50 transition font-bold text-slate-600 flex items-center gap-1.5">🧠 問答</button>
+        <button type="button" onclick="switchTab('stats')" id="btn-stats" class="nav-btn px-4 py-2 rounded-xl hover:bg-emerald-50 transition font-bold text-slate-600 flex items-center gap-1.5">📊 統計</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="max-w-6xl mx-auto px-4 mt-6">
+
+    <!-- ==================== 1. 首頁總覽 ==================== -->
+    <section id="tab-home" class="tab-section space-y-6">
+      <!-- 英雄歡迎橫幅（含生態視覺主圖） -->
+      <div class="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-teal-800 to-cyan-900 rounded-3xl p-6 sm:p-9 text-white shadow-xl">
+        <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80" 
+             onerror="this.style.display='none'"
+             alt="水池生態背景" 
+             class="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay pointer-events-none">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div class="space-y-3 max-w-xl">
+            <span class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md text-emerald-100 text-xs font-bold px-3.5 py-1 rounded-full border border-white/20">
+              🌿 宮燈池 · 福園水池生態資料庫
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight leading-snug">
+              紀錄校園水池裡的<br class="hidden sm:inline">每一次生命相遇
+            </h2>
+            <p class="text-emerald-100/90 text-sm leading-relaxed">
+              透過 GPS 自動定位與實拍圖鑑，建立淡江專屬的水池生態地圖。
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button type="button" onclick="switchTab('record')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-5 py-2.5 rounded-2xl text-sm shadow-lg transition active:scale-95">
+                📸 新增紀錄
+              </button>
+              <button type="button" onclick="switchTab('map')" class="bg-white/15 hover:bg-white/25 text-white font-bold px-5 py-2.5 rounded-2xl text-sm border border-white/25 transition active:scale-95">
+                🗺️ 探索熱區
+              </button>
+            </div>
+          </div>
+
+          <!-- 個人探索狀態儀表 -->
+          <div class="w-full lg:w-80 bg-black/25 backdrop-blur-md rounded-2xl p-5 border border-white/20 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-200">探險身分</span>
+              <span id="homeRankBadge" class="text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">訪客</span>
+            </div>
+            <div id="homeStudentGreeting" class="text-lg font-black truncate">尚未登入學號</div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div id="statMyCount" class="text-xl font-black text-amber-300">0</div>
+                <div class="text-[11px] text-emerald-100">我的紀錄</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div id="statMySpecies" class="text-xl font-black text-emerald-300">0</div>
+                <div class="text-[11px] text-emerald-100">發現物種</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div id="statAllCount" class="text-xl font-black text-cyan-300">0</div>
+                <div class="text-[11px] text-emerald-100">全校累積</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最新全校觀察動態 -->
+      <div class="glass-card rounded-3xl p-6 border border-emerald-100/80">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-6 bg-emerald-500 rounded-full"></span>
+            <h3 class="font-black text-lg text-slate-800">最新水池動態</h3>
+          </div>
+          <button type="button" onclick="loadRecordsFromServer()" class="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-1.5 rounded-xl transition">
+            🔄 重整
+          </button>
+        </div>
+        <div id="recentFeedList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="col-span-full text-center py-10 text-slate-400 text-sm">
+            <span class="loader mr-2"></span>正在同步最新觀察資料...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 新增生態紀錄 ==================== -->
+    <section id="tab-record" class="tab-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側：精簡美觀表單 -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-emerald-100 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-xl font-black text-slate-800">📸 新增觀察紀錄</h2>
+              <p class="text-xs text-slate-500 mt-0.5">自動定位 GPS 座標並歸類水池區域</p>
+            </div>
+            <span id="recordStudentTag" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">未登入</span>
+          </div>
+
+          <form id="ecoForm" onsubmit="submitRecord(event)" class="space-y-4">
+            <!-- 座標（自動定位）與 地點（自行填寫） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">📡 GPS 座標（自動定位）</label>
+                <div class="flex gap-1.5">
+                  <input type="text" id="coordInput" readonly placeholder="定位中..." 
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-mono focus:outline-none">
+                  <button type="button" onclick="autoDetectGPS(true)" 
+                          class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 rounded-xl transition active:scale-95">
+                    📍 重抓
+                  </button>
+                </div>
+                <p id="detectedZoneBadge" class="text-[11px] font-bold text-emerald-700 mt-1">自動分區：偵測中...</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">📌 地點（自行填寫）*</label>
+                <input type="text" id="locationNameInput" required placeholder="例：宮燈池石橋旁、福園北側" 
+                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- 物種名稱與數量 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">🦎 生物名稱*</label>
+                <input type="text" id="speciesInput" required placeholder="可點右側圖片快速帶入" 
+                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-emerald-950 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">🔢 數量</label>
+                <input type="number" id="countInput" value="1" min="1" max="999" 
+                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-center font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- 氣候與行為 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">🌤️ 氣候</label>
+                <select id="weatherInput" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="☀️ 晴朗微風">☀️ 晴朗微風</option>
+                  <option value="⛅ 多雲陰涼">⛅ 多雲陰涼</option>
+                  <option value="🌧️ 細雨潮濕">🌧️ 細雨潮濕</option>
+                  <option value="🌫️ 淡水霧氣">🌫️ 淡水霧氣</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">👀 行為筆記</label>
+                <input type="text" id="behaviorInput" placeholder="例：石頭曬太陽、水中覓食" 
+                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- 現場拍照上傳 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">📷 實拍照片</label>
+              <label for="photoInput" class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-emerald-300 rounded-2xl cursor-pointer bg-emerald-50/50 hover:bg-emerald-50 transition overflow-hidden relative">
+                <div id="photoPlaceholder" class="text-center p-4">
+                  <div class="text-3xl mb-1">📷</div>
+                  <p class="text-xs font-bold text-emerald-800">拍照或選取相簿圖片</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">自動壓縮上傳雲端</p>
+                </div>
+                <img id="photoPreview" class="hidden w-full h-full object-cover" alt="預覽照片">
+                <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelect(event)">
+              </label>
+            </div>
+
+            <button type="submit" id="submitBtn" 
+                    class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-emerald-600/25 transition active:scale-98 flex items-center justify-center gap-2 text-sm">
+              <span>🚀 送出</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- 右側：帶實拍照片的物種快速對照（精簡功能按鈕） -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 border border-emerald-100 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-black text-base text-slate-800">🔍 物種圖鑑對照</h3>
+              <span class="text-[11px] font-bold bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-full">點圖帶入</span>
+            </div>
+
+            <!-- 分類篩選按鈕 -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="filterHelperCategory('all')" class="helper-cat-btn bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">全部</button>
+              <button type="button" onclick="filterHelperCategory('turtle')" class="helper-cat-btn bg-slate-100 text-slate-600 hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-xl transition">🐢 龜鱉</button>
+              <button type="button" onclick="filterHelperCategory('bird')" class="helper-cat-btn bg-slate-100 text-slate-600 hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-xl transition">🐦 鳥類</button>
+              <button type="button" onclick="filterHelperCategory('fish')" class="helper-cat-btn bg-slate-100 text-slate-600 hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-xl transition">🐟 魚蛙</button>
+              <button type="button" onclick="filterHelperCategory('insect')" class="helper-cat-btn bg-slate-100 text-slate-600 hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-xl transition">🦋 昆蟲</button>
+            </div>
+
+            <!-- 常見物種圖文卡片列表（含真實圖片，點擊一鍵填入） -->
+            <div id="speciesHelperGrid" class="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- iNaturalist 免登入外部查詢入口（精簡功能重點按鈕） -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <p class="text-[11px] text-slate-500">更多物種查詢（免註冊登入）：</p>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="https://www.inaturalist.org/taxa" target="_blank" rel="noopener"
+                 class="flex items-center justify-center gap-1.5 bg-lime-600 hover:bg-lime-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-sm transition text-center">
+                🌿 圖鑑查詢
+              </a>
+              <a href="https://www.inaturalist.org/pages/seek_app" target="_blank" rel="noopener"
+                 class="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-sm transition text-center">
+                📱 拍照辨識
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. 座標分區熱點地圖 ==================== -->
+    <section id="tab-map" class="tab-section hidden space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">🗺️ 座標分區生態熱點</h2>
+            <p class="text-xs text-slate-500 mt-0.5">依據紀錄 GPS 座標數值自動歸類並統計熱門地點</p>
+          </div>
+          <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-3.5 py-1.5 rounded-xl border border-emerald-200">
+            點擊卡片看明細
+          </span>
+        </div>
+
+        <!-- 三大座標分區卡片（含分區情境圖） -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div onclick="inspectZone('宮燈池水岸區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-cyan-50 to-blue-50 border-2 border-cyan-200 hover-lift flex flex-col">
+            <div class="relative h-32 w-full bg-cyan-900">
+              <img src="https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?auto=format&fit=crop&w=600&q=80" 
+                   onerror="this.src='https://placehold.co/600x250/0891b2/ffffff?text=宮燈池水岸區'"
+                   alt="宮燈池水岸區" class="w-full h-full object-cover opacity-85">
+              <span id="zoneCount-pond" class="absolute top-3 right-3 bg-cyan-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
+            </div>
+            <div class="p-5 space-y-2 flex-1">
+              <h3 class="font-black text-lg text-cyan-950">🐢 宮燈池水岸區</h3>
+              <p class="text-xs text-cyan-800/80">緯度：25.1740°N – 25.1752°N</p>
+              <div id="topLoc-pond" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
+            </div>
+          </div>
+
+          <div onclick="inspectZone('福園生態池區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 hover-lift flex flex-col">
+            <div class="relative h-32 w-full bg-emerald-900">
+              <img src="https://images.unsplash.com/photo-1551085254-e96b210db58a?auto=format&fit=crop&w=600&q=80" 
+                   onerror="this.src='https://placehold.co/600x250/059669/ffffff?text=福園生態池區'"
+                   alt="福園生態池區" class="w-full h-full object-cover opacity-85">
+              <span id="zoneCount-fuyuan" class="absolute top-3 right-3 bg-emerald-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
+            </div>
+            <div class="p-5 space-y-2 flex-1">
+              <h3 class="font-black text-lg text-emerald-950">🐸 福園生態池區</h3>
+              <p class="text-xs text-emerald-800/80">緯度：25.1753°N – 25.1768°N</p>
+              <div id="topLoc-fuyuan" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
+            </div>
+          </div>
+
+          <div onclick="inspectZone('林蔭樹下與其他區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 hover-lift flex flex-col">
+            <div class="relative h-32 w-full bg-amber-900">
+              <img src="https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=600&q=80" 
+                   onerror="this.src='https://placehold.co/600x250/d97706/ffffff?text=林蔭樹下與其他區'"
+                   alt="林蔭樹下與其他區" class="w-full h-full object-cover opacity-85">
+              <span id="zoneCount-other" class="absolute top-3 right-3 bg-amber-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
+            </div>
+            <div class="p-5 space-y-2 flex-1">
+              <h3 class="font-black text-lg text-amber-950">🐦 林蔭樹下與其他區</h3>
+              <p class="text-xs text-amber-800/80">校內其餘水域與樹冠周邊</p>
+              <div id="topLoc-other" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 點擊分區後的明細展示面板 -->
+        <div id="zoneDetailPanel" class="mt-6 hidden bg-slate-50 rounded-2xl p-5 border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h4 id="zoneDetailTitle" class="font-black text-base text-slate-800">分區觀察明細</h4>
+            <button type="button" onclick="document.getElementById('zoneDetailPanel').classList.add('hidden')" class="text-xs text-slate-400 hover:text-slate-700 font-bold">✕ 關閉</button>
+          </div>
+          <div id="zoneDetailList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 個人生物圖鑑收集冊 ==================== -->
+    <section id="tab-collection" class="tab-section hidden space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">🃏 我的專屬生物小卡</h2>
+            <p class="text-xs text-slate-500 mt-0.5">累積觀察同物種達 3 次自動升級稀有金框卡</p>
+          </div>
+          <span id="collectionCountBadge" class="text-xs font-black bg-amber-100 text-amber-800 px-3.5 py-1.5 rounded-full">共 0 張卡片</span>
+        </div>
+        <div id="collectionGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div class="col-span-full text-center py-12 text-slate-400 text-sm">請先於右上角登入學號，查看你的生態收集冊！</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 生態知識互動問答 ==================== -->
+    <section id="tab-guide" class="tab-section hidden space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-100 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">🧠 生態小知識挑戰</h2>
+            <p class="text-xs text-slate-500 mt-0.5">辨識外來入侵種與台灣本土水池居民</p>
+          </div>
+          <span id="quizScoreBadge" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-1.5 rounded-full">得分：0</span>
+        </div>
+        <div id="quizContainer" class="space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 全校統計圖表 ==================== -->
+    <section id="tab-stats" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-3xl p-6 border border-emerald-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base text-slate-800">📊 各水池分區觀察次數</h3>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">GPS 自動歸類</span>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="zoneChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 border border-emerald-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base text-slate-800">🦎 熱門觀察物種 TOP 5</h3>
+            <span class="text-xs font-bold text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-lg">全校累積比例</span>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="speciesChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // 請將下方網址替換為你的 Google Apps Script 部署網址（結尾為 /exec）
+    var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzfoZA7w2dAv90g8-im1Yvik1x4HewEcp6lflw6wNbEZHBDrIVSLVMInUoURdvwu9Xr/exec';
+
+    var currentStudentId = localStorage.getItem('tku_pond_student_id') || '';
+    var allRecords = [];
+    var currentPhotoBase64 = '';
+    var quizScore = 0;
+    var zoneChartInstance = null;
+    var speciesChartInstance = null;
+
+    // 生態知識題庫
+    var QUIZ_DATA = [
+      {
+        q: '在宮燈池石頭上常看到耳後有「紅色斑塊」的烏龜，它是台灣原生種嗎？',
+        options: ['是，它是台灣本土斑龜', '不是，它是外來入侵種「紅耳泥龜（巴西龜）」', '它是保育類食蛇龜'],
+        ans: 1,
+        exp: '耳後有明顯紅色條紋的是外來入侵種「紅耳泥龜（巴西龜）」，會排擠台灣本土斑龜的棲地與食物資源。'
+      },
+      {
+        q: '黃昏時常站在水池邊一動也不動、頭頂有黑色羽冠且俗稱「暗光鳥」的是哪種鳥類？',
+        options: ['夜鷺', '白頭翁', '紅冠水雞'],
+        ans: 0,
+        exp: '夜鷺（俗稱暗光鳥）喜歡在黃昏與清晨於水池岸邊守候捕食魚蝦。'
+      },
+      {
+        q: '發現外來種巴西龜或吳郭魚時，下列哪種做法最符合生態保育原則？',
+        options: ['帶回家當寵物飼養', '拍照紀錄數量與地點並通報資料庫，不隨意放生', '丟麵包餵食牠們'],
+        ans: 1,
+        exp: '紀錄分布密度有助於校園生態管理，切勿隨意放生或餵食麵包以免污染水質。'
+      }
+    ];
+
+    // 淡江水池常見物種快速對照資料庫（含高清生態照片，免登入一鍵帶入）
+    var HELPER_SPECIES = [
+      {
+        name: '紅耳泥龜 (巴西龜)',
+        sci: 'Trachemys scripta elegans',
+        cat: 'turtle',
+        tag: '外來入侵種',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Trachemys_scripta_elegans_-_01.jpg/480px-Trachemys_scripta_elegans_-_01.jpg'
+      },
+      {
+        name: '斑龜 (台灣本土龜)',
+        sci: 'Mauremys sinensis',
+        cat: 'turtle',
+        tag: '原生種',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Ocadia_sinensis_1.jpg/480px-Ocadia_sinensis_1.jpg'
+      },
+      {
+        name: '夜鷺 (暗光鳥)',
+        sci: 'Nycticorax nycticorax',
+        cat: 'bird',
+        tag: '原生留鳥',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Nycticorax_nycticorax_01.jpg/480px-Nycticorax_nycticorax_01.jpg'
+      },
+      {
+        name: '小白鷺',
+        sci: 'Egretta garzetta',
+        cat: 'bird',
+        tag: '原生留鳥',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Little_Egret_%28Egretta_garzetta%29.jpg/480px-Little_Egret_%28Egretta_garzetta%29.jpg'
+      },
+      {
+        name: '紅冠水雞',
+        sci: 'Gallinula chloropus',
+        cat: 'bird',
+        tag: '水岸常見',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Gallinula_chloropus_2_%28Marek_Szczepanek%29.jpg/480px-Gallinula_chloropus_2_%28Marek_Szczepanek%29.jpg'
+      },
+      {
+        name: '錦鯉 / 吳郭魚',
+        sci: 'Cyprinus rubrofuscus',
+        cat: 'fish',
+        tag: '池中魚類',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Koi_feeding.jpg/480px-Koi_feeding.jpg'
+      },
+      {
+        name: '貢德氏赤蛙',
+        sci: 'Sylvirana guentheri',
+        cat: 'fish',
+        tag: '原生蛙類',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Hylarana_guentheri_2013.jpg/480px-Hylarana_guentheri_2013.jpg'
+      },
+      {
+        name: '善變蜻蜓',
+        sci: 'Neurothemis ramburii',
+        cat: 'insect',
+        tag: '水岸昆蟲',
+        img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Neurothemis_ramburii_male.jpg/480px-Neurothemis_ramburii_male.jpg'
+      }
+    ];
+
+    // 頁面初始化
+    window.onload = function() {
+      if (currentStudentId) {
+        document.getElementById('studentIdInput').value = currentStudentId;
+        updateAuthUI();
+      }
+      renderHelperSpecies('all');
+      renderQuiz();
+      autoDetectGPS(false);
+      loadRecordsFromServer();
+    };
+
+    // 提示訊息
+    function showToast(msg, isError) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed top-5 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl text-white font-bold text-sm transition-all ' +
+                     (isError ? 'bg-rose-600' : 'bg-emerald-700');
+      el.classList.remove('hidden');
+      setTimeout(function() { el.classList.add('hidden'); }, 3200);
+    }
+
+    // 分頁切換
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(function(sec) { sec.classList.add('hidden'); });
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(function(btn) {
+        btn.classList.remove('nav-active', 'text-white');
+        btn.classList.add('text-slate-600');
+      });
+      var activeBtn = document.getElementById('btn-' + tabName);
+      activeBtn.classList.add('nav-active');
+      activeBtn.classList.remove('text-slate-600');
+
+      if (tabName === 'record') autoDetectGPS(false);
+      if (tabName === 'map') updateMapStats();
+      if (tabName === 'collection') renderCollection();
+      if (tabName === 'stats') renderCharts();
+    }
+
+    // 學號登入 / 登出
+    function toggleStudentAuth() {
+      var input = document.getElementById('studentIdInput');
+      if (currentStudentId) {
+        currentStudentId = '';
+        localStorage.removeItem('tku_pond_student_id');
+        input.value = '';
+        showToast('已登出帳號');
+      } else {
+        var val = input.value.trim();
+        if (!val) {
+          showToast('請先輸入淡江學號！', true);
+          return;
+        }
+        currentStudentId = val;
+        localStorage.setItem('tku_pond_student_id', val);
+        showToast('歡迎回來，探險家 ' + val + '！');
+      }
+      updateAuthUI();
+      updateDashboardStats();
+      renderCollection();
+    }
+
+    function updateAuthUI() {
+      var input = document.getElementById('studentIdInput');
+      var btn = document.getElementById('authBtn');
+      var greeting = document.getElementById('homeStudentGreeting');
+      var rank = document.getElementById('homeRankBadge');
+      var recTag = document.getElementById('recordStudentTag');
+
+      if (currentStudentId) {
+        input.disabled = true;
+        btn.textContent = '登出';
+        btn.className = 'bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3.5 py-1.5 rounded-xl text-sm transition';
+        greeting.textContent = '學號：' + currentStudentId;
+        rank.textContent = '認證探險家';
+        recTag.textContent = '紀錄者：' + currentStudentId;
+      } else {
+        input.disabled = false;
+        btn.textContent = '登入';
+        btn.className = 'bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black px-4 py-1.5 rounded-xl text-sm shadow-sm transition';
+        greeting.textContent = '尚未登入學號';
+        rank.textContent = '訪客模式';
+        recTag.textContent = '請先登入學號';
+      }
+    }
+
+    // 根據座標數值自動判定水池分區
+    function classifyZoneByCoords(coordOrZoneStr) {
+      var str = String(coordOrZoneStr || '');
+      var match = str.match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
+      if (match) {
+        var lat = parseFloat(match[1]);
+        if (lat >= 25.1740 && lat <= 25.1752) return '宮燈池水岸區';
+        if (lat > 25.1752 && lat <= 25.1768) return '福園生態池區';
+        return '林蔭樹下與其他區';
+      }
+      if (str.indexOf('宮燈') !== -1) return '宮燈池水岸區';
+      if (str.indexOf('福園') !== -1) return '福園生態池區';
+      return '林蔭樹下與其他區';
+    }
+
+    // 自動抓取 GPS 座標
+    function autoDetectGPS(showAlert) {
+      var coordInput = document.getElementById('coordInput');
+      var badge = document.getElementById('detectedZoneBadge');
+      if (!navigator.geolocation) {
+        coordInput.value = '25.17480, 121.45010';
+        badge.textContent = '自動分區：宮燈池水岸區（預設）';
+        return;
+      }
+      coordInput.value = '定位中...';
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          var lat = pos.coords.latitude.toFixed(5);
+          var lng = pos.coords.longitude.toFixed(5);
+          var coordStr = lat + ', ' + lng;
+          coordInput.value = coordStr;
+          var zone = classifyZoneByCoords(coordStr);
+          badge.textContent = '自動分區：' + zone;
+          if (showAlert) showToast('📍 已更新當下座標（' + zone + '）');
+        },
+        function() {
+          coordInput.value = '25.17480, 121.45010';
+          badge.textContent = '自動分區：宮燈池水岸區（未授權定位）';
+          if (showAlert) showToast('未取得 GPS 授權，已代入校園預設座標', true);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    // 渲染右側物種快速對照
+    function filterHelperCategory(cat) {
+      document.querySelectorAll('.helper-cat-btn').forEach(function(b) {
+        b.className = 'helper-cat-btn bg-slate-100 text-slate-600 hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-xl transition';
+      });
+      event.target.className = 'helper-cat-btn bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition';
+      renderHelperSpecies(cat);
+    }
+
+    function renderHelperSpecies(cat) {
+      var grid = document.getElementById('speciesHelperGrid');
+      var list = cat === 'all' ? HELPER_SPECIES : HELPER_SPECIES.filter(function(s) { return s.cat === cat; });
+      grid.innerHTML = list.map(function(s) {
+        var badgeColor = s.tag === '外來入侵種' ? 'bg-rose-600/90 text-white' : 'bg-emerald-600/90 text-white';
+        var fallbackUrl = 'https://placehold.co/320x200/059669/ffffff?text=' + encodeURIComponent(s.name.split(' ')[0]);
+        return '<div onclick="selectHelperSpecies(\'' + s.name + '\')" class="cursor-pointer rounded-2xl overflow-hidden border border-slate-200 hover:border-emerald-500 bg-white shadow-sm hover-lift flex flex-col">' +
+               '<div class="relative h-24 w-full bg-slate-100">' +
+               '<img src="' + s.img + '" onerror="this.src=\'' + fallbackUrl + '\'" alt="' + s.name + '" class="w-full h-full object-cover">' +
+               '<span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full shadow ' + badgeColor + '">' + s.tag + '</span>' +
+               '</div>' +
+               '<div class="p-2.5 space-y-0.5">' +
+               '<div class="font-bold text-xs text-slate-800 truncate">' + s.name + '</div>' +
+               '<div class="text-[10px] italic text-slate-400 truncate">' + s.sci + '</div>' +
+               '</div></div>';
+      }).join('');
+    }
+
+    function selectHelperSpecies(name) {
+      document.getElementById('speciesInput').value = name;
+      showToast('✨ 已帶入：' + name);
+    }
+
+    // 圖片選擇與自動壓縮
+    function handlePhotoSelect(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var img = new Image();
+        img.onload = function() {
+          var canvas = document.createElement('canvas');
+          var maxW = 900;
+          var scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          var preview = document.getElementById('photoPreview');
+          preview.src = currentPhotoBase64;
+          preview.classList.remove('hidden');
+          document.getElementById('photoPlaceholder').classList.add('hidden');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 送出觀察紀錄至 Google Apps Script
+    function submitRecord(e) {
+      e.preventDefault();
+      if (!currentStudentId) {
+        showToast('請先於右上角輸入學號並登入！', true);
+        document.getElementById('studentIdInput').focus();
+        return;
+      }
+      if (GAS_WEB_APP_URL.indexOf('請貼上你的部署網址') !== -1) {
+        showToast('請先在程式碼設定 GAS_WEB_APP_URL 網址！', true);
+        return;
+      }
+
+      var coords = document.getElementById('coordInput').value.trim();
+      var locName = document.getElementById('locationNameInput').value.trim();
+      var species = document.getElementById('speciesInput').value.trim();
+      var count = document.getElementById('countInput').value || '1';
+      var weather = document.getElementById('weatherInput').value;
+      var behavior = document.getElementById('behaviorInput').value.trim();
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span><span>上傳資料中...</span>';
+
+      var payload = {
+        studentId: currentStudentId,
+        weather: weather,
+        zone: coords + ' | ' + locName,
+        species: species,
+        count: count,
+        behavior: behavior,
+        photoBase64: currentPhotoBase64
+      };
+
+      fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🚀 送出</span>';
+        if (data.success) {
+          showToast('🎉 紀錄成功寫入資料庫！');
+          document.getElementById('ecoForm').reset();
+          currentPhotoBase64 = '';
+          document.getElementById('photoPreview').classList.add('hidden');
+          document.getElementById('photoPlaceholder').classList.remove('hidden');
+          autoDetectGPS(false);
+          loadRecordsFromServer();
+          switchTab('collection');
+        } else {
+          showToast(data.message || '寫入失敗，請稍後再試', true);
+        }
+      })
+      .catch(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🚀 送出</span>';
+        showToast('網路連線異常：' + err.message, true);
+      });
+    }
+
+    // 從後端讀取全校觀察紀錄
+    function loadRecordsFromServer() {
+      if (GAS_WEB_APP_URL.indexOf('請貼上你的部署網址') !== -1) {
+        document.getElementById('recentFeedList').innerHTML =
+          '<div class="col-span-full text-center py-8 text-amber-700 bg-amber-50 rounded-2xl text-xs font-bold">⚠️ 尚未設定 GAS_WEB_APP_URL，目前為預覽模式</div>';
+        return;
+      }
+      fetch(GAS_WEB_APP_URL + '?action=getRecords')
+        .then(function(res) { return res.json(); })
+        .then(function(records) {
+          allRecords = Array.isArray(records) ? records : [];
+          updateDashboardStats();
+          renderRecentFeed();
+          updateMapStats();
+          renderCollection();
+        })
+        .catch(function() {
+          document.getElementById('recentFeedList').innerHTML =
+            '<div class="col-span-full text-center py-8 text-rose-600 text-xs font-bold">無法讀取資料庫，請確認部署權限是否為「所有人」</div>';
+        });
+    }
+
+    // 更新首頁統計數字
+    function updateDashboardStats() {
+      document.getElementById('statAllCount').textContent = allRecords.length;
+      if (!currentStudentId) {
+        document.getElementById('statMyCount').textContent = '0';
+        document.getElementById('statMySpecies').textContent = '0';
+        return;
+      }
+      var myRecs = allRecords.filter(function(r) { return r.studentId === currentStudentId; });
+      var uniqueSp = {};
+      myRecs.forEach(function(r) { uniqueSp[r.species] = true; });
+      document.getElementById('statMyCount').textContent = myRecs.length;
+      document.getElementById('statMySpecies').textContent = Object.keys(uniqueSp).length;
+    }
+
+    // 渲染首頁最新動態卡片
+    function renderRecentFeed() {
+      var container = document.getElementById('recentFeedList');
+      if (allRecords.length === 0) {
+        container.innerHTML = '<div class="col-span-full text-center py-10 text-slate-400 text-sm">目前還沒有觀察紀錄，快成為第一位水池探險家吧！</div>';
+        return;
+      }
+      container.innerHTML = allRecords.slice(0, 6).map(function(r) {
+        var loc = r.zone.indexOf('|') !== -1 ? r.zone.split('|')[1].trim() : r.zone;
+        var zoneTag = classifyZoneByCoords(r.zone);
+        var imgHtml = (r.photoUrl && r.photoUrl.indexOf('http') === 0)
+          ? '<img src="' + r.photoUrl + '" class="w-full h-36 object-cover rounded-2xl mb-3">'
+          : '<div class="w-full h-36 rounded-2xl mb-3 bg-gradient-to-br from-emerald-50 to-teal-100 flex items-center justify-center text-4xl">🌿</div>';
+        return '<div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover-lift flex flex-col justify-between">' +
+               '<div>' + imgHtml +
+               '<div class="flex items-center justify-between gap-2 mb-1">' +
+               '<span class="font-black text-sm text-slate-800 truncate">' + r.species + '</span>' +
+               '<span class="shrink-0 text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">× ' + r.count + '</span>' +
+               '</div>' +
+               '<p class="text-xs text-slate-500 line-clamp-1">📍 ' + loc + '（' + zoneTag + '）</p>' +
+               '</div>' +
+               '<div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">' +
+               '<span>👤 ' + r.studentId + '</span><span>' + r.timestamp + '</span>' +
+               '</div></div>';
+      }).join('');
+    }
+
+    // 座標分區熱點統計
+    function updateMapStats() {
+      var buckets = { '宮燈池水岸區': [], '福園生態池區': [], '林蔭樹下與其他區': [] };
+      allRecords.forEach(function(r) {
+        var z = classifyZoneByCoords(r.zone);
+        buckets[z].push(r);
+      });
+
+      document.getElementById('zoneCount-pond').textContent = buckets['宮燈池水岸區'].length + ' 筆';
+      document.getElementById('zoneCount-fuyuan').textContent = buckets['福園生態池區'].length + ' 筆';
+      document.getElementById('zoneCount-other').textContent = buckets['林蔭樹下與其他區'].length + ' 筆';
+
+      document.getElementById('topLoc-pond').textContent = getTopLocationText(buckets['宮燈池水岸區']);
+      document.getElementById('topLoc-fuyuan').textContent = getTopLocationText(buckets['福園生態池區']);
+      document.getElementById('topLoc-other').textContent = getTopLocationText(buckets['林蔭樹下與其他區']);
+    }
+
+    function getTopLocationText(list) {
+      if (list.length === 0) return '熱門地點：尚無紀錄';
+      var counts = {};
+      list.forEach(function(r) {
+        var loc = r.zone.indexOf('|') !== -1 ? r.zone.split('|')[1].trim() : r.zone;
+        if (loc) counts[loc] = (counts[loc] || 0) + 1;
+      });
+      var sorted = Object.keys(counts).sort(function(a, b) { return counts[b] - counts[a]; });
+      return '熱門地點：' + (sorted.slice(0, 2).join('、') || '水池周邊');
+    }
+
+    function inspectZone(zoneName) {
+      var list = allRecords.filter(function(r) { return classifyZoneByCoords(r.zone) === zoneName; });
+      var panel = document.getElementById('zoneDetailPanel');
+      document.getElementById('zoneDetailTitle').textContent = '📍 ' + zoneName + '（共 ' + list.length + ' 筆）';
+      var container = document.getElementById('zoneDetailList');
+      if (list.length === 0) {
+        container.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-4 text-center">此座標分區尚無觀察資料</div>';
+      } else {
+        container.innerHTML = list.map(function(r) {
+          var loc = r.zone.indexOf('|') !== -1 ? r.zone.split('|')[1].trim() : r.zone;
+          return '<div class="bg-white p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">' +
+                 '<div class="font-black text-emerald-900">' + r.species + ' × ' + r.count + '</div>' +
+                 '<div class="text-slate-500">地點：' + loc + '</div>' +
+                 '<div class="text-[11px] text-slate-400">' + r.timestamp + ' · ' + r.studentId + '</div></div>';
+        }).join('');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    // 渲染個人圖鑑收集冊
+    function renderCollection() {
+      var grid = document.getElementById('collectionGrid');
+      var badge = document.getElementById('collectionCountBadge');
+      if (!currentStudentId) {
+        badge.textContent = '共 0 張卡片';
+        grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm">請先於右上角登入學號，查看你的生態收集冊！</div>';
+        return;
+      }
+      var myRecs = allRecords.filter(function(r) { return r.studentId === currentStudentId; });
+      badge.textContent = '共 ' + myRecs.length + ' 張卡片';
+      if (myRecs.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm">你還沒有收集到任何生物小卡，快去新增觀察紀錄吧！</div>';
+        return;
+      }
+      var spCounts = {};
+      myRecs.forEach(function(r) { spCounts[r.species] = (spCounts[r.species] || 0) + 1; });
+
+      grid.innerHTML = myRecs.map(function(r, idx) {
+        var isRare = spCounts[r.species] >= 3;
+        var cardStyle = isRare ? 'card-rare' : 'bg-white border border-slate-200';
+        var noStr = String(myRecs.length - idx).padStart(3, '0');
+        var imgHtml = (r.photoUrl && r.photoUrl.indexOf('http') === 0)
+          ? '<img src="' + r.photoUrl + '" class="w-full h-40 object-cover rounded-2xl mb-3">'
+          : '<div class="w-full h-40 rounded-2xl mb-3 bg-emerald-50 flex items-center justify-center text-4xl">🐸</div>';
+        return '<div class="' + cardStyle + ' rounded-3xl p-4 hover-lift relative">' +
+               '<div class="flex items-center justify-between text-[11px] font-black mb-2">' +
+               '<span class="text-slate-400">NO.' + noStr + '</span>' +
+               (isRare ? '<span class="bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">★ 稀有金卡</span>' : '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">一般卡</span>') +
+               '</div>' + imgHtml +
+               '<h4 class="font-black text-base text-slate-800">' + r.species + '</h4>' +
+               '<p class="text-xs text-slate-500 mt-1">' + (r.behavior || '水池生態現場紀錄') + '</p>' +
+               '<div class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100 flex justify-between">' +
+               '<span>數量：' + r.count + '</span><span>' + r.timestamp + '</span></div></div>';
+      }).join('');
+    }
+
+    // 渲染生態問答
+    function renderQuiz() {
+      var container = document.getElementById('quizContainer');
+      container.innerHTML = QUIZ_DATA.map(function(item, qIdx) {
+        var optsHtml = item.options.map(function(opt, oIdx) {
+          return '<button type="button" onclick="answerQuiz(' + qIdx + ',' + oIdx + ',this)" ' +
+                 'class="quiz-opt-' + qIdx + ' w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 text-sm font-medium transition">' +
+                 opt + '</button>';
+        }).join('');
+        return '<div class="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">' +
+               '<div class="font-black text-sm text-slate-800">Q' + (qIdx + 1) + '. ' + item.q + '</div>' +
+               '<div class="space-y-2">' + optsHtml + '</div>' +
+               '<div id="quiz-exp-' + qIdx + '" class="hidden text-xs p-3 rounded-xl bg-emerald-100/80 text-emerald-900 font-medium"></div></div>';
+      }).join('');
+    }
+
+    function answerQuiz(qIdx, oIdx, btnEl) {
+      var item = QUIZ_DATA[qIdx];
+      var expEl = document.getElementById('quiz-exp-' + qIdx);
+      if (!expEl.classList.contains('hidden')) return;
+      document.querySelectorAll('.quiz-opt-' + qIdx).forEach(function(b) { b.disabled = true; });
+
+      if (oIdx === item.ans) {
+        btnEl.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+        quizScore += 100;
+        document.getElementById('quizScoreBadge').textContent = '得分：' + quizScore;
+        expEl.textContent = '✅ 答對了！' + item.exp;
+      } else {
+        btnEl.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+        expEl.className = 'text-xs p-3 rounded-xl bg-rose-100 text-rose-900 font-medium';
+        expEl.textContent = '💡 再想想看！' + item.exp;
+      }
+      expEl.classList.remove('hidden');
+    }
+
+    // 渲染統計圖表
+    function renderCharts() {
+      var zCounts = { '宮燈池水岸區': 0, '福園生態池區': 0, '林蔭樹下與其他區': 0 };
+      var sCounts = {};
+      allRecords.forEach(function(r) {
+        var z = classifyZoneByCoords(r.zone);
+        zCounts[z] = (zCounts[z] || 0) + 1;
+        sCounts[r.species] = (sCounts[r.species] || 0) + 1;
+      });
+
+      if (zoneChartInstance) zoneChartInstance.destroy();
+      zoneChartInstance = new Chart(document.getElementById('zoneChart'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(zCounts),
+          datasets: [{
+            label: '觀察筆數',
+            data: Object.values(zCounts),
+            backgroundColor: ['#0891b2', '#059669', '#d97706'],
+            borderRadius: 10
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      var topSpecies = Object.keys(sCounts).sort(function(a, b) { return sCounts[b] - sCounts[a]; }).slice(0, 5);
+      if (speciesChartInstance) speciesChartInstance.destroy();
+      speciesChartInstance = new Chart(document.getElementById('speciesChart'), {
+        type: 'doughnut',
+        data: {
+          labels: topSpecies.length ? topSpecies : ['尚無資料'],
+          datasets: [{
+            data: topSpecies.length ? topSpecies.map(function(k) { return sCounts[k]; }) : [1],
+            backgroundColor: ['#10b981', '#06b6d4', '#f59e0b', '#8b5cf6', '#f43f5e']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+  </script>
+</body>
+</html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>水池小宇宙：校園水池生態探險家</title>
