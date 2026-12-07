@@ -760,6 +760,95 @@
       var locationName = document.getElementById('locationNameInput').value.trim();
       if (!locationName) {
         showToast('請填寫觀察「地點」！', true);
+        document.getElementById('locationNameInput').focus();
+        return;
+      }
+
+      var coords = document.getElementById('coordsInput').value.trim();
+      var rawNotes = document.getElementById('notesInput').value.trim();
+      var combinedBehavior = '[座標：' + coords + '] [地點：' + locationName + '] ' + rawNotes;
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> <span>儲存紀錄與生成小卡中...</span>';
+
+      var payload = {
+        studentId: currentStudentId,
+        zone: document.getElementById('zoneInput').value,
+        weather: document.getElementById('weatherInput').value,
+        species: species,
+        count: document.getElementById('countInput').value.trim() || '約 1 隻',
+        behavior: combinedBehavior,
+        photoBase64: compressedBase64,
+        photoName: uploadedFileName || (species + '.jpg')
+      };
+
+      function handleSuccess() {
+        btn.disabled = false;
+        btn.innerHTML = '<span>提交生態紀錄</span>';
+        newlyUnlockedCardIndex = 0;
+        showToast('提交成功！已將「' + species + '」製作成你的收集小卡！');
+        resetForm();
+        loadAllData(function() {
+          switchTab('guide');
+          var dexEl = document.getElementById('myCardsGrid');
+          if (dexEl) dexEl.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.success) {
+              handleSuccess();
+            } else {
+              btn.disabled = false;
+              btn.innerHTML = '<span>提交生態紀錄</span>';
+              showToast('儲存失敗：' + (res ? res.message : '未知錯誤'), true);
+            }
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>提交生態紀錄</span>';
+            showToast('系統錯誤：' + err.message, true);
+          })
+          .addRecord(payload);
+      } else if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.indexOf('請貼上') === -1) {
+        fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        })
+          .then(function(res) { return res.json(); })
+          .then(function(res) {
+            if (res && res.success) {
+              handleSuccess();
+            } else {
+              btn.disabled = false;
+              btn.innerHTML = '<span>提交生態紀錄</span>';
+              showToast('儲存失敗：' + (res ? res.message : '未知錯誤'), true);
+            }
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>提交生態紀錄</span>';
+            showToast('網路連線錯誤：' + err.message, true);
+          });
+      } else {
+        // 本機預覽模式
+        allRecords.unshift({
+          timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
+          studentId: payload.studentId,
+          zone: payload.zone,
+          weather: payload.weather,
+          species: payload.species,
+          count: payload.count,
+          behavior: payload.behavior,
+          photoUrl: compressedBase64
+        });
+        handleSuccess();
+      }
+    }
+
     // ==================== 免登入 AI 拍照辨識物種（結合 Gemini Vision + iNaturalist 資料庫） ====================
     async function identifyUploadedPhotoWithAI() {
       if (!compressedBase64) {
