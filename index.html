@@ -157,10 +157,10 @@
             <p class="text-xs text-slate-500 mt-0.5">調查時間：<span id="autoDateTime" class="font-bold text-emerald-700"></span>（系統自動填入）</p>
           </div>
           <div class="flex gap-2">
-            <a href="https://www.inaturalist.org/pages/seek_app" target="_blank" rel="noopener" 
-               class="bg-lime-600 hover:bg-lime-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1">
-              📷 免登入拍照辨識 App (Seek)
-            </a>
+            <button type="button" onclick="identifyUploadedPhotoWithAI()" id="aiPhotoIdBtn"
+               class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1 shadow-sm">
+              🤖 免登入 AI 拍照辨識物種
+            </button>
             <button type="button" onclick="switchTab('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl">
               返回首頁
             </button>
@@ -173,8 +173,12 @@
               <label class="block text-sm font-bold text-slate-700 mb-1">1. 生物照片上傳與預覽</label>
               <input type="file" id="photoInput" accept="image/*" onchange="previewAndCompressImage(event)"
                      class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
-              <div id="photoPreviewBox" class="mt-3 hidden">
+              <div id="photoPreviewBox" class="mt-3 hidden space-y-2">
                 <img id="photoPreview" class="w-full h-48 object-cover rounded-xl border border-slate-200">
+                <button type="button" onclick="identifyUploadedPhotoWithAI()"
+                        class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold py-2 rounded-xl text-xs transition">
+                  ✨ 立即用 AI 辨識這張照片的物種名稱（免登入 iNaturalist）
+                </button>
               </div>
             </div>
 
@@ -756,78 +760,78 @@
       var locationName = document.getElementById('locationNameInput').value.trim();
       if (!locationName) {
         showToast('請填寫觀察「地點」！', true);
-        document.getElementById('locationNameInput').focus();
+    // ==================== 免登入 AI 拍照辨識物種（結合 Gemini Vision + iNaturalist 資料庫） ====================
+    async function identifyUploadedPhotoWithAI() {
+      if (!compressedBase64) {
+        showToast('請先在左側「1. 生物照片上傳與預覽」拍照或選擇一張照片喔！', true);
+        document.getElementById('photoInput').focus();
         return;
       }
 
-      var btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="loader"></span> <span>儲存紀錄與生成小卡中...</span>';
+      var container = document.getElementById('inatCandidateList');
+      container.innerHTML = '<div class="col-span-2 text-center py-8 text-xs text-indigo-700"><span class="loader"></span> AI 正在分析照片特徵並比對台灣物種庫中...</div>';
 
-      var coords = document.getElementById('coordsInput').value.trim() || '25.17480, 121.45010';
-      var rawNotes = document.getElementById('notesInput').value.trim();
+      try {
+        var base64Data = compressedBase64.split(',')[1];
+        var apiKey = "";
+        var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
 
-      var payload = {
-        studentId: currentStudentId,
-        zone: document.getElementById('zoneInput').value,
-        weather: document.getElementById('weatherInput').value,
-        species: species,
-        count: document.getElementById('countInput').value.trim() || '約 1 隻',
-        behavior: '[座標：' + coords + '] [地點：' + locationName + '] ' + rawNotes,
-        photoBase64: compressedBase64,
-        photoName: uploadedFileName || (compressedBase64 ? 'photo.jpg' : '')
-      };
+        var payload = {
+          contents: [{
+            role: "user",
+            parts: [
+              { text: "請辨識這張照片中的台灣校園或水池常見生物（鳥類、烏龜、蛙類、魚類、昆蟲或水生植物）。請列出最可能的 3 個物種，回傳純 JSON 陣列，格式為：[{\"zhName\":\"中文俗名\",\"sciName\":\"學名\",\"status\":\"台灣本土原生種或外來引入種\",\"reason\":\"簡短特徵說明\"}]，不要有其他多餘文字。" },
+              { inlineData: { mimeType: "image/jpeg", data: base64Data } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        };
 
-      function handleSuccess(res) {
-        btn.disabled = false;
-        btn.innerHTML = '<span>提交生態紀錄</span>';
-        if (res && res.success) {
-          newlyUnlockedCardIndex = 0;
-          showToast(res.message || '提交成功！已生成你的專屬小卡！');
-          resetForm();
-          loadAllData(function() {
-            switchTab('guide');
-            setTimeout(function() {
-              var dexEl = document.getElementById('myCardsGrid');
-              if (dexEl) dexEl.scrollIntoView({ behavior: 'smooth' });
-            }, 150);
-          });
-        } else {
-          showToast('儲存失敗：' + (res ? res.message : '未知錯誤'), true);
-        }
-      }
-
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(handleSuccess)
-          .withFailureHandler(function(err) {
-            btn.disabled = false;
-            btn.innerHTML = '<span>提交生態紀錄</span>';
-            showToast('系統錯誤：' + err.message, true);
-          })
-          .addRecord(payload);
-      } else if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.indexOf('請貼上') === -1) {
-        fetch(GAS_WEB_APP_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        var res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
-        })
-          .then(function(res) { return res.json(); })
-          .then(handleSuccess)
-          .catch(function(err) {
-            btn.disabled = false;
-            btn.innerHTML = '<span>提交生態紀錄</span>';
-            showToast('網路連線失敗：' + err.message, true);
-          });
-      } else {
-        allRecords.unshift({ timestamp: new Date().toLocaleString(), ...payload, photoUrl: compressedBase64 });
-        newlyUnlockedCardIndex = 0;
-        btn.disabled = false;
-        btn.innerHTML = '<span>提交生態紀錄</span>';
-        showToast('（預覽模式）已生成收集小卡！');
-        resetForm();
-        updateAllUI();
-        switchTab('guide');
+        });
+        var result = await res.json();
+        var rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+        var candidates = JSON.parse(rawText);
+
+        if (!candidates || candidates.length === 0) {
+          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-slate-500">無法明確辨識照片物種，請嘗試拍近一點或從上方分類篩選比對！</div>';
+          return;
+        }
+
+        // 同步向 iNaturalist 查詢每個候選物種的官方標準照
+        var enriched = await Promise.all(candidates.map(async function(item) {
+          var photoUrl = compressedBase64;
+          try {
+            var inatRes = await fetch(INAT_API_BASE + '/taxa/autocomplete?q=' + encodeURIComponent(item.sciName || item.zhName) + '&locale=zh-TW&per_page=1');
+            var inatData = await inatRes.json();
+            if (inatData.results && inatData.results[0] && inatData.results[0].default_photo) {
+              photoUrl = inatData.results[0].default_photo.medium_url;
+            }
+          } catch (e) {}
+          return { ...item, photoUrl: photoUrl };
+        }));
+
+        container.innerHTML = '<div class="col-span-2 text-[11px] font-bold text-indigo-800 bg-indigo-100/80 px-3 py-1.5 rounded-lg">🤖 AI 照片辨識結果（點擊卡片即可帶入表單）：</div>' +
+          enriched.map(function(c) {
+            var zh = (c.zhName || '').replace(/'/g, '');
+            var sci = (c.sciName || '').replace(/'/g, '');
+            var st = (c.status || '常見物種').replace(/'/g, '');
+            return '<div onclick="selectIdentifiedSpecies(\'' + zh + '\', \'' + sci + '\', \'' + st + '\')" ' +
+                   'class="bg-white rounded-xl p-2 border-2 border-indigo-200 hover:border-indigo-500 cursor-pointer shadow-sm transition">' +
+                   '<img src="' + c.photoUrl + '" class="w-full h-24 object-cover rounded-lg mb-1.5">' +
+                   '<div class="font-black text-xs text-slate-800 truncate">' + zh + '</div>' +
+                   '<div class="text-[10px] text-slate-500 italic truncate">' + sci + '</div>' +
+                   '<div class="text-[10px] text-slate-600 mt-0.5 line-clamp-2">' + (c.reason || '') + '</div>' +
+                   '<div class="mt-1 text-[10px] text-indigo-700 font-bold bg-indigo-50 text-center py-0.5 rounded">點此確認帶入</div>' +
+                   '</div>';
+          }).join('');
+
+        showToast('AI 照片辨識完成！請在右側點選最符合的物種。');
+      } catch (err) {
+        container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">AI 辨識暫時無法連線，請直接點選上方動物分類看圖比對！</div>';
       }
     }
 
