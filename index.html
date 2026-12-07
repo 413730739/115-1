@@ -351,7 +351,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-cyan-950">🐢 宮燈池水岸區</h3>
-              <p class="text-xs text-cyan-800/80">緯度：25.1740°N – 25.1752°N</p>
+              <p class="text-xs text-cyan-800/80">25.1726°–25.1736°N · 121.4488°–121.4503°E</p>
               <div id="topLoc-pond" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -365,7 +365,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-emerald-950">🐸 福園生態池區</h3>
-              <p class="text-xs text-emerald-800/80">緯度：25.1753°N – 25.1768°N</p>
+              <p class="text-xs text-emerald-800/80">25.1748°–25.1753°N · 121.4488°–121.4494°E</p>
               <div id="topLoc-fuyuan" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -379,7 +379,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-amber-950">🐦 林蔭樹下與其他區</h3>
-              <p class="text-xs text-amber-800/80">校內其餘水域與樹冠周邊</p>
+              <p class="text-xs text-amber-800/80">其餘經緯度與校內樹冠周邊</p>
               <div id="topLoc-other" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -684,22 +684,22 @@
         recTag.textContent = '紀錄者：' + currentStudentId;
       } else {
         input.disabled = false;
-        btn.textContent = '登入';
-        btn.className = 'bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black px-4 py-1.5 rounded-xl text-sm shadow-sm transition';
-        greeting.textContent = '尚未登入學號';
-        rank.textContent = '訪客模式';
-        recTag.textContent = '請先登入學號';
-      }
-    }
-
-    // 根據座標數值自動判定水池分區
+    // 根據經緯度座標數值精準判定水池分區
     function classifyZoneByCoords(coordOrZoneStr) {
       var str = String(coordOrZoneStr || '');
       var match = str.match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
       if (match) {
         var lat = parseFloat(match[1]);
-        if (lat >= 25.1740 && lat <= 25.1752) return '宮燈池水岸區';
-        if (lat > 25.1752 && lat <= 25.1768) return '福園生態池區';
+        var lng = parseFloat(match[2]);
+        // 宮燈池：緯度 25.1726 ~ 25.1736，經度 121.4488 ~ 121.4503
+        if (lat >= 25.1726 && lat <= 25.1736 && lng >= 121.4488 && lng <= 121.4503) {
+          return '宮燈池水岸區';
+        }
+        // 福園：緯度 25.1748 ~ 25.1753，經度 121.4488 ~ 121.4494
+        if (lat >= 25.1748 && lat <= 25.1753 && lng >= 121.4488 && lng <= 121.4494) {
+          return '福園生態池區';
+        }
+        // 其他經緯度皆歸類為其他區
         return '林蔭樹下與其他區';
       }
       if (str.indexOf('宮燈') !== -1) return '宮燈池水岸區';
@@ -712,7 +712,7 @@
       var coordInput = document.getElementById('coordInput');
       var badge = document.getElementById('detectedZoneBadge');
       if (!navigator.geolocation) {
-        coordInput.value = '25.17480, 121.45010';
+        coordInput.value = '25.17310, 121.44950';
         badge.textContent = '自動分區：宮燈池水岸區（預設）';
         return;
       }
@@ -728,7 +728,7 @@
           if (showAlert) showToast('📍 已更新當下座標（' + zone + '）');
         },
         function() {
-          coordInput.value = '25.17480, 121.45010';
+          coordInput.value = '25.17310, 121.44950';
           badge.textContent = '自動分區：宮燈池水岸區（未授權定位）';
           if (showAlert) showToast('未取得 GPS 授權，已代入校園預設座標', true);
         },
