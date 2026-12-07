@@ -201,13 +201,12 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm font-bold text-slate-700 mb-1">4. 觀察熱點位置 *</label>
-                <select id="spotInput" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="石橋旁淺水區">🌉 石橋旁淺水區（水中區）</option>
-                  <option value="石砌護岸石塊">🪨 石砌護岸曬太陽石塊（水中/水岸交界）</option>
-                  <option value="水草密集區">🌿 水草密集區（水岸區）</option>
-                  <option value="宮燈大道樹冠與池畔">🌳 宮燈大道樹冠與池畔（樹下/空中區）</option>
-                </select>
+                <label class="block text-sm font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>4. 位置（自動定位）*</span>
+                  <button type="button" onclick="detectUserLocation()" class="text-xs text-emerald-700 hover:underline font-bold">📍 重新定位</button>
+                </label>
+                <input type="text" id="spotInput" placeholder="正在自動取得當下位置..." 
+                       class="w-full p-2.5 border border-slate-300 rounded-xl text-sm bg-emerald-50/40">
               </div>
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">5. 數量估計 *</label>
@@ -438,7 +437,7 @@
 
   <script>
     // ★ 請將下方引號內的網址，替換為你部署 Google Apps Script 後取得的「網頁應用程式網址（結尾為 /exec）」
-    var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzubTC5bBGoRXba_U9jQOKW2xKC5kOUMemEqigOq6u-aQKiSL8emxhQCVYKOvEQr8Hv/exec';
+    var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/請貼上你的部署網址/exec';
 
     var currentStudentId = localStorage.getItem('tku_pond_student_id') || '';
     var allRecords = [];
@@ -559,6 +558,7 @@
       if (tabName === 'record') {
         var dtEl = document.getElementById('autoDateTime');
         if (dtEl) dtEl.textContent = new Date().toLocaleString('zh-TW', { hour12: false });
+        detectUserLocation();
         if (!isINatAssistantLoaded) {
           isINatAssistantLoaded = true;
           identifyFromTKU('Aves', document.querySelector('.taxon-filter-btn'));
@@ -633,31 +633,31 @@
       showToast('歡迎探險家 ' + currentStudentId + '！已載入個人足跡與收集小卡。');
     }
 
-    function updateUserStatusUI() {
-      var totalEl = document.getElementById('homeTotalObsCount');
-      if (totalEl) totalEl.textContent = allRecords.length + ' 次';
-      if (!currentStudentId) {
-        document.getElementById('homeStudentBadge').textContent = '訪客模式';
-        document.getElementById('dexStudentTag').textContent = '尚未登入學號';
-        document.getElementById('homeProgressText').textContent = '0 / 6 種 (0%)';
-        document.getElementById('homeProgressBar').style.width = '0%';
-        document.getElementById('homeMyObsCount').textContent = '0 次';
+    // ==================== GPS 自動定位當下位置 ====================
+    function detectUserLocation() {
+      var spotEl = document.getElementById('spotInput');
+      if (!spotEl) return;
+
+      if (!navigator.geolocation) {
+        spotEl.value = '淡江大學校園水池（瀏覽器不支援定位）';
         return;
       }
 
-      var myRecords = allRecords.filter(function(r) { return String(r.studentId || '').trim() === currentStudentId; });
-      var uniqueSpecies = [];
-      myRecords.forEach(function(r) {
-        var s = String(r.species || '').trim();
-        if (s && uniqueSpecies.indexOf(s) === -1) uniqueSpecies.push(s);
-      });
-      var pct = Math.min(100, Math.round((uniqueSpecies.length / 6) * 100));
-
-      document.getElementById('homeStudentBadge').textContent = '學號：' + currentStudentId;
-      document.getElementById('dexStudentTag').textContent = '探險家學號：' + currentStudentId + '（已收集 ' + myRecords.length + ' 張小卡）';
-      document.getElementById('homeProgressText').textContent = uniqueSpecies.length + ' / 6 種 (' + pct + '%)';
-      document.getElementById('homeProgressBar').style.width = pct + '%';
-      document.getElementById('homeMyObsCount').textContent = myRecords.length + ' 次';
+      spotEl.value = '正在抓取當下 GPS 位置...';
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          var lat = pos.coords.latitude.toFixed(5);
+          var lng = pos.coords.longitude.toFixed(5);
+          // 判斷是否位於淡江大學校園水池周邊範圍內
+          var isNearTKU = (Math.abs(pos.coords.latitude - 25.1748) < 0.01 && Math.abs(pos.coords.longitude - 121.4501) < 0.01);
+          var placePrefix = isNearTKU ? '淡江大學校園水池' : '目前定位座標';
+          spotEl.value = placePrefix + ' (' + lat + ', ' + lng + ')';
+        },
+        function(err) {
+          spotEl.value = '淡江大學校園水池（未開啟定位權限）';
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
     }
 
     // ==================== 透過 fetch() 連接 Google Apps Script 後端 ====================
@@ -704,7 +704,7 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="loader"></span> <span>儲存紀錄與生成小卡中...</span>';
 
-      var spot = document.getElementById('spotInput').value;
+      var spot = document.getElementById('spotInput').value.trim() || '淡江大學校園水池';
       var rawNotes = document.getElementById('notesInput').value.trim();
 
       var payload = {
@@ -713,7 +713,7 @@
         weather: document.getElementById('weatherInput').value,
         species: species,
         count: document.getElementById('countInput').value.trim() || '約 1 隻',
-        behavior: '[熱點：' + spot + '] ' + rawNotes,
+        behavior: '[位置：' + spot + '] ' + rawNotes,
         photoBase64: compressedBase64,
         photoName: uploadedFileName || (compressedBase64 ? 'photo.jpg' : '')
       };
