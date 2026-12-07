@@ -414,12 +414,15 @@
     <!-- ==================== 5. 生態知識互動問答 ==================== -->
     <section id="tab-guide" class="tab-section hidden space-y-6">
       <div class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-100 max-w-3xl mx-auto">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-6">
           <div>
-            <h2 class="text-xl font-black text-slate-800">🧠 生態小知識挑戰</h2>
+            <h2 class="text-xl font-black text-slate-800">🧠 生態小知識挑戰（共 8 題）</h2>
             <p class="text-xs text-slate-500 mt-0.5">辨識外來入侵種與台灣本土水池居民</p>
           </div>
-          <span id="quizScoreBadge" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-1.5 rounded-full">得分：0</span>
+          <div class="flex items-center gap-2">
+            <span id="quizScoreBadge" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-1.5 rounded-full">得分：0 / 800</span>
+            <button type="button" onclick="resetQuiz()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-full transition">🔄 重測</button>
+          </div>
         </div>
         <div id="quizContainer" class="space-y-5"></div>
       </div>
@@ -471,16 +474,46 @@
         exp: '紅耳泥龜（俗稱巴西龜）原產於北美，因棄養進入校園水池，繁殖力強且會排擠本土斑龜的曬太陽與覓食空間。'
       },
       {
+        q: '台灣本土的「斑龜」與外來種巴西龜最明顯的外觀差異是什麼？',
+        options: ['斑龜頸部有許多黃綠色細縱紋，沒有紅色耳斑', '斑龜背甲是鮮紅色的', '斑龜沒有尾巴'],
+        ans: 0,
+        exp: '斑龜（Mauremys sinensis）又稱長尾龜，頭部與頸部布滿細緻的黃綠色線條，是台灣原生淡水龜。'
+      },
+      {
         q: '傍晚常站在水池邊縮著脖子靜靜等魚游過、俗稱「暗光鳥」的是哪種鳥類？',
         options: ['夜鷺', '紅冠水雞', '白頭翁'],
         ans: 0,
         exp: '夜鷺（Nycticorax nycticorax）喜歡在黃昏與夜間活動，常在淡江水池石塊邊靜候捕魚。'
       },
       {
-        q: '如果在校園水池看到外來種紅耳泥龜，下列哪一種做法最符合生態保育原則？',
-        options: ['帶回家當寵物養', '不隨意餵食、不放生棄養，並透過系統記錄數量回報', '丟石頭趕走牠'],
+        q: '在水池邊看到全身雪白、腳趾呈現「鮮黃色」、會用腳攪動水底驚嚇小魚的涉禽是？',
+        options: ['小白鷺', '夜鷺亞成鳥', '麻雀'],
+        ans: 0,
+        exp: '小白鷺最經典的特徵就是「黑嘴、黑腳、黃腳趾」，覓食時常以黃色腳趾在水中踩踏驚動魚蝦。'
+      },
+      {
+        q: '常在池面上點頭游泳、額頭與嘴基部有鮮紅色額板，但嘴尖卻是黃色的水鳥是？',
+        options: ['綠頭鴨', '紅冠水雞', '白頭翁'],
         ans: 1,
-        exp: '不餵食可避免水質優養化與外來種過度繁衍，持續記錄分布數據則能協助校園生態管理。'
+        exp: '紅冠水雞（Gallinula chloropus）並非鴨子，而是秧雞科水鳥，游泳時尾羽會一上一下點動，露出白色尾下覆羽。'
+      },
+      {
+        q: '夜晚在福園水池邊聽到像小狗叫聲「汪、汪、汪」的蛙鳴，通常是哪一種台灣原生青蛙？',
+        options: ['貢德氏赤蛙', '牛蛙', '樹蛙'],
+        ans: 0,
+        exp: '貢德氏赤蛙（Sylvirana guentheri）是台灣低海拔靜水域常見的大型原生蛙類，鳴叫聲非常宏亮像狗吠。'
+      },
+      {
+        q: '水池邊常見全身火紅、停棲時翅膀會向前傾覆蓋複眼的昆蟲，牠代表什麼生態意義？',
+        options: ['善變蜻蜓，水蠆期生活於水中，可作為水域環境指標', '蚊子的一種', '外來害蟲'],
+        ans: 0,
+        exp: '善變蜻蜓（Neurothemis ramburii）雄蟲呈鮮紅色，其幼蟲（水蠆）需在乾淨有水草的水池中成長，是重要的水域生態指標。'
+      },
+      {
+        q: '如果在校園水池看到外來種紅耳泥龜或錦鯉，下列哪一種做法最符合「里山里海」生態保育原則？',
+        options: ['買麵包或飼料餵牠們吃飽', '不隨意餵食、不放生棄養，並透過系統記錄數量回報', '抓起來帶回家養'],
+        ans: 1,
+        exp: '人為餵食會造成水池優養化與外來種數量失控，不餵食、不棄養並持續監測記錄才是守護校園水池的最佳行動。'
       }
     ];
 
@@ -1081,6 +1114,7 @@
     // 渲染生態問答
     function renderQuiz() {
       var container = document.getElementById('quizContainer');
+      document.getElementById('quizScoreBadge').textContent = '得分：' + quizScore + ' / ' + (QUIZ_DATA.length * 100);
       container.innerHTML = QUIZ_DATA.map(function(item, qIdx) {
         var optsHtml = item.options.map(function(opt, oIdx) {
           return '<button type="button" onclick="answerQuiz(' + qIdx + ',' + oIdx + ',this)" ' +
@@ -1094,6 +1128,12 @@
       }).join('');
     }
 
+    function resetQuiz() {
+      quizScore = 0;
+      renderQuiz();
+      showToast('🔄 已重置題庫，開始挑戰吧！');
+    }
+
     function answerQuiz(qIdx, oIdx, btnEl) {
       var item = QUIZ_DATA[qIdx];
       var expEl = document.getElementById('quiz-exp-' + qIdx);
@@ -1103,7 +1143,7 @@
       if (oIdx === item.ans) {
         btnEl.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
         quizScore += 100;
-        document.getElementById('quizScoreBadge').textContent = '得分：' + quizScore;
+        document.getElementById('quizScoreBadge').textContent = '得分：' + quizScore + ' / ' + (QUIZ_DATA.length * 100);
         expEl.textContent = '✅ 答對了！' + item.exp;
       } else {
         btnEl.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
