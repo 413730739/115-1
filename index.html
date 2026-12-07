@@ -159,7 +159,7 @@
           <div class="flex gap-2">
             <button type="button" onclick="identifyUploadedPhotoWithAI()" id="aiPhotoIdBtn"
                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1 shadow-sm">
-              🤖 AI 拍照辨識物種
+              🤖 免登入 AI 拍照辨識物種
             </button>
             <button type="button" onclick="switchTab('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl">
               返回首頁
@@ -177,7 +177,7 @@
                 <img id="photoPreview" class="w-full h-48 object-cover rounded-xl border border-slate-200">
                 <button type="button" onclick="identifyUploadedPhotoWithAI()"
                         class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold py-2 rounded-xl text-xs transition">
-                  ✨ 立即用 AI 辨識這張照片的物種名稱
+                  ✨ 立即用 AI 辨識這張照片的物種名稱（免登入 iNaturalist）
                 </button>
               </div>
             </div>
@@ -447,8 +447,7 @@
   </main>
 
   <script>
-    // ★ 步驟：請將下方單引號內的文字，完整替換為你部署 Google Apps Script 後複製的「網頁應用程式網址（結尾為 /exec）」
-    // 範例格式：var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxXXXXXXXXXXXXXXXXXXXX/exec';
+    // ★ 請貼上你部署 Google Apps Script 後複製的「網頁應用程式網址（結尾為 /exec）」
     var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz6JmwjiQGFq7NSfqZA334kj5XgYKVxTQVmXLkduJ3PxfqNDT4n4s6VqYQOKBJydXbh/exec';
 
     var currentStudentId = localStorage.getItem('tku_pond_student_id') || '';
@@ -837,19 +836,19 @@
       } else {
         allRecords.unshift({
           timestamp: new Date().toLocaleString(),
-          studentId: payload.studentId,
+          studentId: currentStudentId,
           zone: payload.zone,
           weather: payload.weather,
-          species: payload.species,
+          species: species,
           count: payload.count,
-          behavior: payload.behavior,
+          behavior: combinedBehavior,
           photoUrl: compressedBase64
         });
         handleSuccess();
       }
     }
 
-    // ==================== 呼叫後端 Gemini 視覺 AI 精準辨識物種 + iNaturalist 抓圖對照 ====================
+    // ==================== 透過後端安全呼叫 Gemini AI 辨識物種 + iNaturalist 抓圖對照 ====================
     async function identifyUploadedPhotoWithAI() {
       if (!compressedBase64) {
         showToast('請先在左側「1. 生物照片上傳與預覽」拍照或選擇一張照片喔！', true);
@@ -857,36 +856,31 @@
         return;
       }
 
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.indexOf('請貼上') !== -1) {
+        showToast('請先在 index.html 填入你的 GAS_WEB_APP_URL 網址！', true);
+        return;
+      }
+
       var container = document.getElementById('inatCandidateList');
-      container.innerHTML = '<div class="col-span-2 text-center py-8 text-xs text-indigo-700"><span class="loader"></span> 正在請生態專家 AI 分析照片特徵並比對 iNaturalist 資料庫...</div>';
+      container.innerHTML = '<div class="col-span-2 text-center py-8 text-xs text-indigo-700"><span class="loader"></span> 正在透過安全後端分析照片特徵並比對 iNaturalist 資料庫...</div>';
 
       try {
-        var aiResponse;
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
-          aiResponse = await new Promise(function(resolve, reject) {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .identifySpeciesWithGemini(compressedBase64);
-          });
-        } else if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.indexOf('請貼上') === -1) {
-          var res = await fetch(GAS_WEB_APP_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'identifyPhoto', photoBase64: compressedBase64 })
-          });
-          aiResponse = await res.json();
-        } else {
-          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">尚未設定後端連線網址！請打開 index.html 找到 GAS_WEB_APP_URL，貼上你 Apps Script 部署的 /exec 網址後重新上傳 GitHub。</div>';
+        var res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'identifyPhoto',
+            photoBase64: compressedBase64
+          })
+        });
+        var result = await res.json();
+
+        if (!result.success) {
+          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">' + (result.message || 'AI 辨識失敗') + '</div>';
           return;
         }
 
-        if (!aiResponse || !aiResponse.success || !aiResponse.candidates) {
-          container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">' + (aiResponse ? aiResponse.message : '辨識失敗，請確認 API Key 設定') + '</div>';
-          return;
-        }
-
-        // 針對 AI 辨識出的前 3 個物種，向 iNaturalist 抓取官方照片與原生/外來種狀態
-        var enrichedCards = await Promise.all(aiResponse.candidates.map(async function(cand) {
+        var candidates = result.candidates || [];
+        var enrichedCards = await Promise.all(candidates.map(async function(cand) {
           var img = DEFAULT_IMG;
           var status = '台灣生態物種';
           try {
@@ -924,8 +918,7 @@
 
         showToast('AI 辨識完成！已列出最可能的 3 種生物與 iNaturalist 對照圖。');
       } catch (err) {
-        console.error(err);
-        container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">連線辨識發生錯誤：' + err.message + '</div>';
+        container.innerHTML = '<div class="col-span-2 text-center py-6 text-xs text-rose-600">網路連線錯誤：' + err.message + '</div>';
       }
     }
 
