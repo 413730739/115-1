@@ -252,7 +252,7 @@
               <label for="photoInput" class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-emerald-300 rounded-2xl cursor-pointer bg-emerald-50/50 hover:bg-emerald-50 transition overflow-hidden relative">
                 <div id="photoPlaceholder" class="text-center p-4">
                   <div class="text-3xl mb-1">📷</div>
-                  <p class="text-xs font-bold text-emerald-800">拍照</p>
+                  <p class="text-xs font-bold text-emerald-800">拍照或選取相簿圖片</p>
                   <p class="text-[11px] text-slate-400 mt-0.5">自動壓縮上傳雲端</p>
                 </div>
                 <img id="photoPreview" class="hidden w-full h-full object-cover" alt="預覽照片">
@@ -343,10 +343,10 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div onclick="inspectZone('宮燈池水岸區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-cyan-50 to-blue-50 border-2 border-cyan-200 hover-lift flex flex-col">
-            <div class="relative h-32 w-full bg-cyan-900">
-              <img src="https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?auto=format&fit=crop&w=600&q=80" 
+            <div class="relative h-36 w-full bg-cyan-900">
+              <img src="宮燈.jpg" 
                    onerror="this.src='https://placehold.co/600x250/0891b2/ffffff?text=宮燈池水岸區'"
-                   alt="宮燈池水岸區" class="w-full h-full object-cover opacity-85">
+                   alt="宮燈池水岸區" class="w-full h-full object-cover">
               <span id="zoneCount-pond" class="absolute top-3 right-3 bg-cyan-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
             </div>
             <div class="p-5 space-y-2 flex-1">
@@ -357,10 +357,10 @@
           </div>
 
           <div onclick="inspectZone('福園生態池區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 hover-lift flex flex-col">
-            <div class="relative h-32 w-full bg-emerald-900">
-              <img src="https://images.unsplash.com/photo-1551085254-e96b210db58a?auto=format&fit=crop&w=600&q=80" 
+            <div class="relative h-36 w-full bg-emerald-900">
+              <img src="福園.jpg" 
                    onerror="this.src='https://placehold.co/600x250/059669/ffffff?text=福園生態池區'"
-                   alt="福園生態池區" class="w-full h-full object-cover opacity-85">
+                   alt="福園生態池區" class="w-full h-full object-cover">
               <span id="zoneCount-fuyuan" class="absolute top-3 right-3 bg-emerald-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
             </div>
             <div class="p-5 space-y-2 flex-1">
@@ -371,10 +371,10 @@
           </div>
 
           <div onclick="inspectZone('林蔭樹下與其他區')" class="cursor-pointer rounded-3xl overflow-hidden bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 hover-lift flex flex-col">
-            <div class="relative h-32 w-full bg-amber-900">
-              <img src="https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=600&q=80" 
+            <div class="relative h-36 w-full bg-amber-900">
+              <img src="其他區.jpg" 
                    onerror="this.src='https://placehold.co/600x250/d97706/ffffff?text=林蔭樹下與其他區'"
-                   alt="林蔭樹下與其他區" class="w-full h-full object-cover opacity-85">
+                   alt="林蔭樹下與其他區" class="w-full h-full object-cover">
               <span id="zoneCount-other" class="absolute top-3 right-3 bg-amber-600/95 text-white text-xs font-black px-3 py-1 rounded-full shadow">0 筆</span>
             </div>
             <div class="p-5 space-y-2 flex-1">
