@@ -351,7 +351,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-cyan-950">🐢 宮燈池水岸區</h3>
-              <p class="text-xs text-cyan-800/80">25.17350°–25.17465°N · 121.44725°–121.44875°E</p>
+              <p class="text-xs text-cyan-800/80">25.17405°–25.17475°N · 121.44700°–121.44895°E</p>
               <div id="topLoc-pond" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -365,7 +365,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-emerald-950">🐸 福園生態池區</h3>
-              <p class="text-xs text-emerald-800/80">25.17635°–25.17675°N · 121.45145°–121.45205°E</p>
+              <p class="text-xs text-emerald-800/80">25.17632°–25.17678°N · 121.45142°–121.45208°E</p>
               <div id="topLoc-fuyuan" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -693,54 +693,54 @@
           return;
         }
         currentStudentId = val;
-        localStorage.setItem('tku_pond_student_id', val);
-        showToast('歡迎回來，探險家 ' + val + '！');
+    // 多邊形頂點包含演算法（Ray-Casting Point-in-Polygon）
+    function isPointInPolygon(lat, lng, polygon) {
+      var inside = false;
+      for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        var xi = polygon[i][0], yi = polygon[i][1];
+        var xj = polygon[j][0], yj = polygon[j][1];
+        var intersect = ((yi > lng) !== (yj > lng)) &&
+          (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
       }
-      updateAuthUI();
-      updateDashboardStats();
-      renderCollection();
+      return inside;
     }
 
-    function updateAuthUI() {
-      var input = document.getElementById('studentIdInput');
-      var btn = document.getElementById('authBtn');
-      var greeting = document.getElementById('homeStudentGreeting');
-      var rank = document.getElementById('homeRankBadge');
-      var recTag = document.getElementById('recordStudentTag');
-
-      if (currentStudentId) {
-        input.disabled = true;
-        btn.textContent = '登出';
-        btn.className = 'bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3.5 py-1.5 rounded-xl text-sm transition';
-        greeting.textContent = '學號：' + currentStudentId;
-        rank.textContent = '認證探險家';
-        recTag.textContent = '紀錄者：' + currentStudentId;
-      } else {
-        input.disabled = false;
-        btn.textContent = '登入';
-        btn.className = 'bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black px-4 py-1.5 rounded-xl text-xs sm:text-sm shadow-sm transition active:scale-95';
-        greeting.textContent = '尚未登入學號';
-        rank.textContent = '訪客';
-        recTag.textContent = '未登入';
-      }
-    }
-
-    // 根據經緯度座標數值精準判定水池分區
+    // 根據四頂點多邊形與最大包絡範圍（Bounding Box）精準判定水池分區
     function classifyZoneByCoords(coordOrZoneStr) {
       var str = String(coordOrZoneStr || '');
       var match = str.match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
       if (match) {
         var lat = parseFloat(match[1]);
         var lng = parseFloat(match[2]);
-        // 宮燈水池：中心點 25.17435, 121.44800｜緯度 25.17350 ~ 25.17465｜經度 121.44725 ~ 121.44875
-        if (lat >= 25.17350 && lat <= 25.17465 && lng >= 121.44725 && lng <= 121.44875) {
+
+        // 1. 宮燈水池四頂點（順時針：西北、東北、東南、西南）
+        var gongdengPoly = [
+          [25.17435, 121.44700],
+          [25.17475, 121.44890],
+          [25.17405, 121.44895],
+          [25.17415, 121.44700]
+        ];
+        // 宮燈最大包絡範圍（涵蓋 25.17371, 121.44786 南側水岸緩衝）
+        var inGongdengBox = (lat >= 25.17370 && lat <= 25.17475 && lng >= 121.44700 && lng <= 121.44895);
+        if (isPointInPolygon(lat, lng, gongdengPoly) || inGongdengBox) {
           return '宮燈池水岸區';
         }
-        // 福園水池：中心點 25.17655, 121.45175｜緯度 25.17635 ~ 25.17675｜經度 121.45145 ~ 121.45205
-        if (lat >= 25.17635 && lat <= 25.17675 && lng >= 121.45145 && lng <= 121.45205) {
+
+        // 2. 福園水池四頂點（順時針：西北、東北、東南、西南）
+        var fuyuanPoly = [
+          [25.17668, 121.45142],
+          [25.17678, 121.45198],
+          [25.17642, 121.45208],
+          [25.17632, 121.45152]
+        ];
+        // 福園最大包絡範圍：緯度 25.17632 ~ 25.17678｜經度 121.45142 ~ 121.45208
+        var inFuyuanBox = (lat >= 25.17632 && lat <= 25.17678 && lng >= 121.45142 && lng <= 121.45208);
+        if (isPointInPolygon(lat, lng, fuyuanPoly) || inFuyuanBox) {
           return '福園生態池區';
         }
-        // 其他經緯度皆歸類為其他區
+
+        // 3. 其他經緯度皆歸類為其他區
         return '林蔭樹下與其他區';
       }
       if (str.indexOf('宮燈') !== -1) return '宮燈池水岸區';
@@ -753,7 +753,7 @@
       var coordInput = document.getElementById('coordInput');
       var badge = document.getElementById('detectedZoneBadge');
       if (!navigator.geolocation) {
-        coordInput.value = '25.17435, 121.44800';
+        coordInput.value = '25.17435, 121.44805';
         badge.textContent = '自動分區：宮燈池水岸區（預設）';
         return;
       }
@@ -769,7 +769,7 @@
           if (showAlert) showToast('📍 已更新當下座標（' + zone + '）');
         },
         function() {
-          coordInput.value = '25.17435, 121.44800';
+          coordInput.value = '25.17435, 121.44805';
           badge.textContent = '自動分區：宮燈池水岸區（未授權定位）';
           if (showAlert) showToast('未取得 GPS 授權，已代入校園預設座標', true);
         },
