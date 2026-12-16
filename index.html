@@ -351,7 +351,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-cyan-950">🐢 宮燈池水岸區</h3>
-              <p class="text-xs text-cyan-800/80">25.1726°–25.1736°N · 121.4488°–121.4503°E</p>
+              <p class="text-xs text-cyan-800/80">25.17405°–25.17465°N · 121.44725°–121.44875°E</p>
               <div id="topLoc-pond" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -365,7 +365,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-emerald-950">🐸 福園生態池區</h3>
-              <p class="text-xs text-emerald-800/80">25.1748°–25.1753°N · 121.4488°–121.4494°E</p>
+              <p class="text-xs text-emerald-800/80">25.17635°–25.17675°N · 121.45145°–121.45205°E</p>
               <div id="topLoc-fuyuan" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -732,12 +732,12 @@
       if (match) {
         var lat = parseFloat(match[1]);
         var lng = parseFloat(match[2]);
-        // 宮燈池：緯度 25.1726 ~ 25.1736，經度 121.4488 ~ 121.4503
-        if (lat >= 25.1726 && lat <= 25.1736 && lng >= 121.4488 && lng <= 121.4503) {
+        // 宮燈水池：中心點 25.17435, 121.44800｜緯度 25.17405 ~ 25.17465｜經度 121.44725 ~ 121.44875
+        if (lat >= 25.17405 && lat <= 25.17465 && lng >= 121.44725 && lng <= 121.44875) {
           return '宮燈池水岸區';
         }
-        // 福園：緯度 25.1748 ~ 25.1753，經度 121.4488 ~ 121.4494
-        if (lat >= 25.1748 && lat <= 25.1753 && lng >= 121.4488 && lng <= 121.4494) {
+        // 福園水池：中心點 25.17655, 121.45175｜緯度 25.17635 ~ 25.17675｜經度 121.45145 ~ 121.45205
+        if (lat >= 25.17635 && lat <= 25.17675 && lng >= 121.45145 && lng <= 121.45205) {
           return '福園生態池區';
         }
         // 其他經緯度皆歸類為其他區
@@ -753,7 +753,7 @@
       var coordInput = document.getElementById('coordInput');
       var badge = document.getElementById('detectedZoneBadge');
       if (!navigator.geolocation) {
-        coordInput.value = '25.17310, 121.44950';
+        coordInput.value = '25.17435, 121.44800';
         badge.textContent = '自動分區：宮燈池水岸區（預設）';
         return;
       }
@@ -769,7 +769,7 @@
           if (showAlert) showToast('📍 已更新當下座標（' + zone + '）');
         },
         function() {
-          coordInput.value = '25.17310, 121.44950';
+          coordInput.value = '25.17435, 121.44800';
           badge.textContent = '自動分區：宮燈池水岸區（未授權定位）';
           if (showAlert) showToast('未取得 GPS 授權，已代入校園預設座標', true);
         },
