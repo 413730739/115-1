@@ -365,7 +365,7 @@
             </div>
             <div class="p-5 space-y-2 flex-1">
               <h3 class="font-black text-lg text-emerald-950">🐸 福園生態池區</h3>
-              <p class="text-xs text-emerald-800/80">25.175833°–25.176306°N · 121.449833°–121.450333°E</p>
+              <p class="text-xs text-emerald-800/80">25.17560°–25.17631°N · 121.44983°–121.45034°E</p>
               <div id="topLoc-fuyuan" class="text-[11px] bg-white/90 rounded-xl p-2.5 text-slate-600 font-bold">熱門地點：尚無資料</div>
             </div>
           </div>
@@ -766,8 +766,8 @@
           [25.175944, 121.450333], // 東南角 (25°10'33.4"N 121°27'01.2"E)
           [25.175833, 121.449972]  // 西南角 (25°10'33.0"N 121°26'59.9"E)
         ];
-        // 福園最大包絡範圍：緯度 25.175833 ~ 25.176306｜經度 121.449833 ~ 121.450333
-        var inFuyuanBox = (lat >= 25.175833 && lat <= 25.176306 && lng >= 121.449833 && lng <= 121.450333);
+        // 福園最大包絡範圍：緯度 25.17560 ~ 25.17631（南界往南放寬）｜經度 121.44983 ~ 121.45034｜中心點 25.17596, 121.45008
+        var inFuyuanBox = (lat >= 25.17560 && lat <= 25.17631 && lng >= 121.44983 && lng <= 121.45034);
         if (isPointInPolygon(lat, lng, fuyuanPoly) || inFuyuanBox) {
           return '福園生態池區';
         }
