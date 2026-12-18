@@ -65,6 +65,38 @@
   <!-- 全域提示訊息條 -->
   <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-2xl text-white font-bold text-sm tracking-wide transition-all border border-white/20"></div>
 
+  <!-- 詳細觀察紀錄彈窗 Modal -->
+  <div id="recordDetailModal" onclick="if(event.target===this)closeRecordModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-emerald-100">
+      <div class="relative h-56 w-full bg-emerald-50 flex items-center justify-center">
+        <img id="modalPhoto" src="" alt="觀察照片" class="hidden w-full h-full object-cover">
+        <div id="modalPhotoFallback" class="text-6xl">🐸</div>
+        <button type="button" onclick="closeRecordModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white font-bold text-sm flex items-center justify-center transition">✕</button>
+        <span id="modalRarityBadge" class="hidden absolute top-3 left-3 bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-1 rounded-full shadow">★ 稀有金卡</span>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 id="modalSpecies" class="font-black text-xl text-slate-800"></h3>
+            <p id="modalZoneTag" class="text-xs font-bold text-emerald-700 mt-0.5"></p>
+          </div>
+          <span id="modalCount" class="shrink-0 bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full"></span>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-3.5 space-y-1.5 text-xs text-slate-600 border border-slate-100">
+          <div><span class="font-bold text-slate-800">📌 觀察地點：</span><span id="modalLocation"></span></div>
+          <div><span class="font-bold text-slate-800">📡 GPS 座標：</span><span id="modalCoords" class="font-mono text-[11px]"></span></div>
+          <div><span class="font-bold text-slate-800">🌤️ 氣候狀況：</span><span id="modalWeather"></span></div>
+          <div><span class="font-bold text-slate-800">👀 行為筆記：</span><span id="modalBehavior"></span></div>
+          <div class="pt-1.5 mt-1.5 border-t border-slate-200/70 flex justify-between text-[11px] text-slate-400">
+            <span>👤 <span id="modalStudentId"></span></span>
+            <span id="modalTimestamp"></span>
+          </div>
+        </div>
+        <button type="button" onclick="closeRecordModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 頂部唯一導覽列 -->
   <header class="glass-header text-white shadow-lg sticky top-0 z-40 border-b border-emerald-700/40">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -1090,20 +1122,68 @@
     function inspectZone(zoneName) {
       var list = allRecords.filter(function(r) { return classifyZoneByCoords(r.zone) === zoneName; });
       var panel = document.getElementById('zoneDetailPanel');
-      document.getElementById('zoneDetailTitle').textContent = '📍 ' + zoneName + '（共 ' + list.length + ' 筆）';
+      document.getElementById('zoneDetailTitle').textContent = '📍 ' + zoneName + '（共 ' + list.length + ' 筆，點擊卡片看詳情）';
       var container = document.getElementById('zoneDetailList');
       if (list.length === 0) {
         container.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-4 text-center">此座標分區尚無觀察資料</div>';
       } else {
         container.innerHTML = list.map(function(r) {
+          var recIdx = allRecords.indexOf(r);
           var loc = r.zone.indexOf('|') !== -1 ? r.zone.split('|')[1].trim() : r.zone;
-          return '<div class="bg-white p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">' +
-                 '<div class="font-black text-emerald-900">' + r.species + ' × ' + r.count + '</div>' +
-                 '<div class="text-slate-500">地點：' + loc + '</div>' +
-                 '<div class="text-[11px] text-slate-400">' + r.timestamp + ' · ' + r.studentId + '</div></div>';
+          var thumbHtml = (r.photoUrl && r.photoUrl.indexOf('http') === 0)
+            ? '<img src="' + r.photoUrl + '" class="w-16 h-16 rounded-xl object-cover shrink-0">'
+            : '<div class="w-16 h-16 rounded-xl bg-emerald-50 flex items-center justify-center text-2xl shrink-0">🌿</div>';
+          return '<div onclick="openRecordModal(' + recIdx + ', false)" class="cursor-pointer bg-white p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover-lift flex gap-3 items-center text-xs">' +
+                 thumbHtml +
+                 '<div class="min-w-0 flex-1 space-y-0.5">' +
+                 '<div class="font-black text-emerald-900 truncate">' + r.species + ' × ' + r.count + '</div>' +
+                 '<div class="text-slate-500 truncate">📍 ' + loc + '</div>' +
+                 '<div class="text-[11px] text-slate-400 truncate">' + r.studentId + ' · ' + r.timestamp + '</div>' +
+                 '</div></div>';
         }).join('');
       }
       panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 開啟單筆詳細紀錄彈窗
+    function openRecordModal(recIdx, isRare) {
+      var r = allRecords[recIdx];
+      if (!r) return;
+      var hasPipe = r.zone.indexOf('|') !== -1;
+      var coords = hasPipe ? r.zone.split('|')[0].trim() : '未記錄座標';
+      var loc = hasPipe ? r.zone.split('|')[1].trim() : r.zone;
+
+      var photoEl = document.getElementById('modalPhoto');
+      var fallbackEl = document.getElementById('modalPhotoFallback');
+      if (r.photoUrl && r.photoUrl.indexOf('http') === 0) {
+        photoEl.src = r.photoUrl;
+        photoEl.classList.remove('hidden');
+        fallbackEl.classList.add('hidden');
+      } else {
+        photoEl.classList.add('hidden');
+        fallbackEl.classList.remove('hidden');
+      }
+
+      var rareBadge = document.getElementById('modalRarityBadge');
+      if (isRare) rareBadge.classList.remove('hidden');
+      else rareBadge.classList.add('hidden');
+
+      document.getElementById('modalSpecies').textContent = r.species;
+      document.getElementById('modalZoneTag').textContent = '🗺️ ' + classifyZoneByCoords(r.zone);
+      document.getElementById('modalCount').textContent = '數量 × ' + r.count;
+      document.getElementById('modalLocation').textContent = loc || '未填寫';
+      document.getElementById('modalCoords').textContent = coords;
+      document.getElementById('modalWeather').textContent = r.weather || '未記錄';
+      document.getElementById('modalBehavior').textContent = r.behavior || '水池生態現場紀錄';
+      document.getElementById('modalStudentId').textContent = r.studentId;
+      document.getElementById('modalTimestamp').textContent = r.timestamp;
+
+      document.getElementById('recordDetailModal').classList.remove('hidden');
+    }
+
+    function closeRecordModal() {
+      document.getElementById('recordDetailModal').classList.add('hidden');
     }
 
     // 渲染個人圖鑑收集冊
@@ -1125,21 +1205,22 @@
       myRecs.forEach(function(r) { spCounts[r.species] = (spCounts[r.species] || 0) + 1; });
 
       grid.innerHTML = myRecs.map(function(r, idx) {
+        var recIdx = allRecords.indexOf(r);
         var isRare = spCounts[r.species] >= 3;
         var cardStyle = isRare ? 'card-rare' : 'bg-white border border-slate-200';
         var noStr = String(myRecs.length - idx).padStart(3, '0');
         var imgHtml = (r.photoUrl && r.photoUrl.indexOf('http') === 0)
           ? '<img src="' + r.photoUrl + '" class="w-full h-40 object-cover rounded-2xl mb-3">'
           : '<div class="w-full h-40 rounded-2xl mb-3 bg-emerald-50 flex items-center justify-center text-4xl">🐸</div>';
-        return '<div class="' + cardStyle + ' rounded-3xl p-4 hover-lift relative">' +
+        return '<div onclick="openRecordModal(' + recIdx + ',' + isRare + ')" class="' + cardStyle + ' cursor-pointer rounded-3xl p-4 hover-lift relative">' +
                '<div class="flex items-center justify-between text-[11px] font-black mb-2">' +
                '<span class="text-slate-400">NO.' + noStr + '</span>' +
                (isRare ? '<span class="bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">★ 稀有金卡</span>' : '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">一般卡</span>') +
                '</div>' + imgHtml +
                '<h4 class="font-black text-base text-slate-800">' + r.species + '</h4>' +
-               '<p class="text-xs text-slate-500 mt-1">' + (r.behavior || '水池生態現場紀錄') + '</p>' +
+               '<p class="text-xs text-slate-500 mt-1 line-clamp-1">' + (r.behavior || '水池生態現場紀錄') + '</p>' +
                '<div class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100 flex justify-between">' +
-               '<span>數量：' + r.count + '</span><span>' + r.timestamp + '</span></div></div>';
+               '<span>數量：' + r.count + ' · 點擊看詳情</span><span>' + r.timestamp + '</span></div></div>';
       }).join('');
     }
 
